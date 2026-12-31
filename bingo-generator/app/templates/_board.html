@@ -1,6 +1,6 @@
 {# 5x5 board, A1..E5 with C3 as the free space. Expects: sheet, clues_by_position, marked. #}
 {% set can_click = interactive|default(false) %}
-<div class="grid-display" data-sheet-id="{{ sheet.sheet_id }}">
+<div class="grid-display" data-sheet-id="{{ sheet.sheet_id }}"{% if inspect_clues|default(false) %} data-inspect-clues{% endif %}>
     <div class="grid-wrapper">
         <div class="cell corner"></div>
         {% for col in ['1', '2', '3', '4', '5'] %}
@@ -20,7 +20,7 @@
              id="{{ sheet.sheet_id }}-{{ pos }}"
              data-position="{{ pos }}"
              title="{{ clues_by_position.get(pos, '') }}"
-             {% if can_click and not teacher_status %}role="button" tabindex="0" aria-pressed="{{ 'true' if pos in marked else 'false' }}"{% endif %}>
+             {% if can_click and not teacher_status %}role="button" tabindex="0" aria-pressed="{{ 'true' if pos in marked else 'false' }}"{% elif inspect_clues|default(false) %}role="button" tabindex="0" aria-label="{{ pos }}: {{ clues_by_position.get(pos, '') }}"{% endif %}>
             <span class="coord-badge">{{ pos }}</span>
             <span class="clue-text">{{ clues_by_position.get(pos, '') }}</span>
             {% if teacher_status %}<span style="font-size:11px;font-weight:700">{{ {'completed': 'Completed', 'uncompleted': 'Uncompleted', 'na': 'N/A'}[teacher_status] }}</span>{% endif %}

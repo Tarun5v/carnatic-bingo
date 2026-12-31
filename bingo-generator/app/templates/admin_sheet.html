@@ -1,4 +1,5 @@
 {% extends "question_base.html" %}
+{% from "_action_icons.html" import action_icon %}
 {% block title %}Sheet {{ sheet.sheet_id }}{% endblock %}
 {% block admin_navigation %}{% endblock %}
 {% block content %}
@@ -16,6 +17,7 @@
 .schedule-control > summary::-webkit-details-marker { display:none; }
 .schedule-popover { position:absolute; right:0; top:calc(100% + 8px); width:340px; max-width:calc(100vw - 60px); z-index:10; padding:18px; background:white; border:1px solid #d9e2ec; border-radius:8px; box-shadow:0 8px 24px #243b5320; }
 .schedule-popover .field { margin-bottom:14px; }
+.split-schedule { display:none; }
 .schedule-popover label { display:block; margin-bottom:6px; }
 .schedule-popover input,.schedule-popover select { width:100%; }
 .sheet-summary { display:flex; gap:22px; flex-wrap:wrap; font-size:12px; color:#627d98; margin:12px 0; }
@@ -43,10 +45,72 @@
 .sheet-details { margin:20px 0; }
 .sheet-details > summary { cursor:pointer; font-weight:600; }
 {% include "_sheet_styles.html" %}
+{% include "_admin_board_reader_styles.html" %}
+@media screen and (max-width: 760px) {
+    header { display: none; }
+    html, body { height: auto; min-height: 100%; overflow-y: auto; }
+    .view-only { min-width: 0; touch-action: pan-y pinch-zoom; }
+    main > p.no-print { margin: 0 0 10px; }
+    .sheet-heading { display: grid; gap: 8px; margin: 8px 0; }
+    main:has(.sheet-editor.editing) .sheet-heading .hint,
+    main:has(.sheet-editor.editing) .sheet-heading form,
+    main:has(.sheet-editor.editing) .sheet-heading > .actions { display: none; }
+    .sheet-editor.editing .sheet-summary > span:not(#edit-summary) { display: none; }
+    .sheet-editor.editing #toggle-edit,
+    .sheet-editor.editing .sheet-tools > .actions,
+    .sheet-editor.editing .teacher-note .actions { display: none; }
+    .selection-tools .mobile-save { margin-left: auto; background: #0066cc; color: #fff; }
+    .selection-tools .mobile-cancel { color: #526b82; text-decoration: none; display: inline-flex; align-items: center; min-height: 36px; }
+    .sheet-editor.editing .sheet-summary:has(#edit-summary[data-dirty="false"]) { display: none; }
+    .sheet-editor:not(.editing) #edit-summary { display: none; }
+    main:has(.sheet-editor.editing) .sheet-heading { margin-bottom: 4px; }
+    .sheet-heading h1 { font-size: 20px; overflow-wrap: anywhere; }
+    .sheet-heading .hint { margin: 3px 0; }
+    .sheet-heading .hint.mobile-only { display: block; }
+    .sheet-heading > .sheet-preview-actions { display: none; }
+    .sheet-preview-actions > *, .sheet-preview-actions .archive-sheet-form > button { min-width: 0; width: 100%; }
+    .sheet-preview-actions .btn, .sheet-preview-actions .download-dropdown > summary { display: flex; align-items: center; justify-content: center; min-height: 40px; text-align: center; padding: 6px 3px; }
+    .sheet-preview-actions #toggle-edit { background: #f3f8ff; border-color: #cbddef; color: #0066cc; align-self: stretch; min-width: 40px; }
+    .sheet-preview-actions #toggle-edit .edit-toggle-label { display: none; }
+    .sheet-preview-actions .download-dropdown-menu { right: 0; }
+    .sheet-heading .actions .btn, .sheet-heading form .btn { min-height: 38px; font-size: 12px; padding: 6px 9px; border-color: #d9e2ec; }
+    .sheet-heading .actions .download-dropdown > summary { min-height: 40px; padding: 6px 3px; border-color: #d9e2ec; font-size: 12px; display: flex; align-items: center; }
+    .sheet-heading > .sheet-preview-actions .btn { min-height: 40px; padding: 6px 3px; }
+    .sheet-editor { display: flex; flex-direction: column; gap: 8px; }
+    .sheet-tools { display: contents; }
+    #toggle-edit { order: 0; align-self: flex-start; min-height: 38px; padding: 6px 14px; }
+    .sheet-preview-actions #toggle-edit { padding: 6px 3px; }
+    .sheet-summary { order: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; margin: 0; font-size: 12px; align-items: center; }
+    .sheet-summary .mobile-progress { display: flex; flex-direction: column; align-items: stretch; min-width: 0; gap: 5px; }
+    .mobile-progress strong { color: #243b53; font-size: 13px; font-weight: 650; }
+    .mobile-progress progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 6px; accent-color: #0066cc; background: #d9e2ec; }
+    .mobile-progress progress::-webkit-progress-bar { background: #d9e2ec; border-radius: 6px; }
+    .mobile-progress progress::-webkit-progress-value { background: #0066cc; border-radius: 6px; }
+    .mobile-progress progress::-moz-progress-bar { background: #0066cc; border-radius: 6px; }
+    .sheet-summary .mobile-sheet-status { align-self: start; display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px; background: #eaf6ed; color: #216e39; font-weight: 650; white-space: nowrap; }
+    .sheet-summary .mobile-sheet-status.locked { background: #edf2f7; color: #526b82; }
+    .sheet-summary .mobile-sheet-note { grid-column: 1 / -1; font-size: 11px; color: #627d98; }
+    .sheet-summary #edit-summary { grid-column: 1 / -1; }
+    .sheet-editor > .view-only, .sheet-editor > .edit-only { order: 2; }
+    .sheet-editor > .teacher-note { order: 3; }
+    .sheet-tools > .actions { order: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; border: 1px solid #d9e2ec; border-radius: 8px; background: white; }
+    .sheet-tools > .actions > .field { grid-column: 1 / -1; }
+    .sheet-tools > .actions select { width: 100%; }
+    .schedule-control[open] { grid-column: 1 / -1; }
+    .schedule-popover { position: static; width: 100%; max-width: 100%; margin-top: 8px; padding: 12px; box-shadow: none; }
+    .split-schedule { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 6px; }
+    .split-schedule input { width: 100%; min-width: 0; padding: 6px; }
+    .schedule-popover .desktop-schedule { display: none; }
+    .schedule-popover .field { margin-bottom: 10px; }
+    .evaluation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile-card textarea { font-size: 16px; }
+    .selection-tools { position: sticky; top: 0; z-index: 4; gap: 6px; }
+    .selection-tools .btn { min-height: 36px; }
+}
 @media(max-width:600px) {
- .evaluation-grid { gap:4px; } .tile-card { padding:4px; }
+ .evaluation-grid { gap:8px; } .tile-card { padding:8px; }
  .evaluation-tile { flex-wrap:wrap; }
- .tile-card textarea { min-height:120px; padding:4px; font-size:11px; }
+ .tile-card textarea { min-height:120px; padding:4px; font-size:16px; }
 }
 @media print {
  header,.no-print,.edit-only { display:none !important; }
@@ -56,24 +120,26 @@
 </style>
 <p class="no-print"><a href="/admin">← Admin console</a></p>
 <div class="sheet-heading">
-    <div><h1>Bingo Sheet {{ sheet.sheet_id }}</h1><p class="hint">{{ sheet.student_name }} · {{ sheet.assigned_email or 'Unassigned' }}{% if sheet.archived_at %} · Archived{% endif %}</p>
+    <div><h1><span class="desktop-only">Bingo Sheet </span>{{ sheet.sheet_id }}</h1>
+    <p class="hint desktop-only">{{ sheet.student_name }} · {{ sheet.assigned_email or 'Unassigned' }}{% if sheet.archived_at %} · Archived{% endif %}</p>
+    <p class="hint mobile-only">{{ sheet.student_name or sheet.assigned_email or 'Unassigned' }}{% if sheet.teacher_name %} · {{ sheet.teacher_name }}{% endif %}{% if sheet.archived_at %} · Archived{% endif %}</p>
     {% if sheet.assigned_date or sheet.teacher_name %}
-    <p class="hint">{% if sheet.assigned_date %}Assigned {{ sheet.assigned_date }} (Pacific){% endif %}{% if sheet.assigned_date and sheet.teacher_name %} · {% endif %}{{ sheet.teacher_name or '' }}</p>
+    <p class="hint desktop-only">{% if sheet.assigned_date %}Assigned {{ sheet.assigned_date }} (Pacific){% endif %}{% if sheet.assigned_date and sheet.teacher_name %} · {% endif %}{{ sheet.teacher_name or '' }}</p>
     {% endif %}
-    <form class="no-print" method="post" action="/admin/sheets/manage">
+    <form class="no-print archive-sheet-form desktop-only" method="post" action="/admin/sheets/manage">
         <input type="hidden" name="sheet_ids" value="{{ sheet.sheet_id }}">
-        <button class="btn secondary" name="action" value="{{ 'restore' if sheet.archived_at else 'archive' }}">{{ 'Restore sheet' if sheet.archived_at else 'Archive sheet' }}</button>
+        <button class="btn secondary" name="action" value="{{ 'restore' if sheet.archived_at else 'archive' }}"><span class="desktop-only">{{ 'Restore sheet' if sheet.archived_at else 'Archive sheet' }}</span><span class="mobile-only">{{ 'Restore' if sheet.archived_at else 'Archive' }}</span></button>
     </form></div>
-    <div class="actions no-print">
-        <details class="download-dropdown">
+    <div class="actions no-print sheet-preview-actions">
+        <details class="download-dropdown desktop-only">
             <summary class="btn secondary">Download</summary>
             <div class="download-dropdown-menu">
                 <a href="/admin/sheet/{{ sheet.sheet_id }}/pdf">PDF (.pdf)</a>
                 <a href="/sheet/{{ sheet.sheet_id }}/download">Word (.docx)</a>
             </div>
         </details>
-        <a class="btn secondary" href="/admin/sheet/{{ sheet.sheet_id }}/duplicate">Duplicate sheet</a>
-        <button class="btn secondary" type="button" onclick="window.print()">Print</button>
+        <a class="btn secondary desktop-only" href="/admin/sheet/{{ sheet.sheet_id }}/duplicate">Duplicate sheet</a>
+        <button class="btn secondary desktop-only" type="button" onclick="window.print()">Print</button>
     </div>
 </div>
 {% if assign_error %}<div class="notice error" role="alert">{{ assign_error }}</div>{% endif %}
@@ -82,7 +148,7 @@
 <form method="post" id="evaluation-form" class="sheet-editor{% if sheet_tab in ['progress', 'clues'] %} editing{% endif %}" action="/admin/sheet/{{ sheet.sheet_id }}/progress">
 <input type="hidden" name="edit_clues" value="1">
 <div class="sheet-tools no-print">
-    <button class="btn secondary" type="button" id="toggle-edit" aria-expanded="{{ 'true' if sheet_tab in ['progress', 'clues'] else 'false' }}">Edit sheet</button>
+    <button class="btn secondary" type="button" id="toggle-edit" aria-label="Edit sheet" aria-expanded="{{ 'true' if sheet_tab in ['progress', 'clues'] else 'false' }}"><span class="edit-toggle-label">Edit sheet</span><span class="mobile-only">{{ action_icon("edit") }}</span></button>
     <div class="actions">
         <div class="field">
             <label for="sheet-status">Sheet access</label>
@@ -97,12 +163,20 @@
             <div class="schedule-popover">
                 <h2>Schedule access</h2>
                 <div class="field">
-                    <label for="opens-at">Opens at (optional)</label>
-                    <input type="datetime-local" name="opens_at" id="opens-at" value="{{ sheet.schedule_local_value('opens_at') }}">
+                    <label for="opens-at"><span class="desktop-only">Opens at (optional)</span><span class="mobile-only">Opens</span></label>
+                    <input class="desktop-schedule" type="datetime-local" name="opens_at" id="opens-at" value="{{ sheet.schedule_local_value('opens_at') }}">
+                    <div class="split-schedule" data-schedule-target="opens-at">
+                        <input type="date" aria-label="Opens date" disabled>
+                        <input type="time" aria-label="Opens time" disabled>
+                    </div>
                 </div>
                 <div class="field">
-                    <label for="closes-at">Locks at (optional)</label>
-                    <input type="datetime-local" name="closes_at" id="closes-at" value="{{ sheet.schedule_local_value('closes_at') }}">
+                    <label for="closes-at"><span class="desktop-only">Locks at (optional)</span><span class="mobile-only">Locks</span></label>
+                    <input class="desktop-schedule" type="datetime-local" name="closes_at" id="closes-at" value="{{ sheet.schedule_local_value('closes_at') }}">
+                    <div class="split-schedule" data-schedule-target="closes-at">
+                        <input type="date" aria-label="Locks date" disabled>
+                        <input type="time" aria-label="Locks time" disabled>
+                    </div>
                 </div>
                 <div class="field">
                     <label for="schedule-timezone">Time zone</label>
@@ -112,31 +186,37 @@
                     {% endfor %}
                     </select>
                 </div>
-                <p class="hint">Set sheet access to Open to use the schedule. Manual locks always take priority. Leave both times blank for no schedule.</p>
+                <p class="hint desktop-only">Set sheet access to Open to use the schedule. Manual locks always take priority. Leave both times blank for no schedule.</p>
                 <button type="button" class="btn secondary" id="clear-schedule">Clear times</button>
-                <p class="hint">Click Save changes to apply.</p>
+                <p class="hint desktop-only">Click Save changes to apply.</p>
             </div>
         </details>
         <button class="btn" type="submit">Save changes</button>
     </div>
 </div>
 <div class="sheet-summary">
-    <span>{{ marked|length }} of 25 tiles marked</span>
-    <span>{{ sheet.evaluation_label }}</span>
-    {% if sheet.schedule_summary %}<span>{{ sheet.schedule_summary }}</span>{% endif %}
-    <span>MCQ: {{ sheet.mcq_attempts }} attempts · {{ sheet.mcq_incorrect_attempts }} incorrect</span>
-    <span id="edit-summary" role="status" aria-live="polite">No changes yet.</span>
+    <span class="desktop-only">{{ marked|length }} of 25 tiles marked</span>
+    <span class="desktop-only">{{ sheet.evaluation_label }}</span>
+    {% if sheet.schedule_summary %}<span class="desktop-only">{{ sheet.schedule_summary }}</span>{% endif %}
+    <span class="desktop-only">MCQ: {{ sheet.mcq_attempts }} attempts · {{ sheet.mcq_incorrect_attempts }} incorrect</span>
+    <span class="mobile-only mobile-progress"><strong>{{ marked|length }}/25 marked</strong><progress max="25" value="{{ marked|length }}" aria-label="Sheet progress"></progress></span>
+    <span class="mobile-only mobile-sheet-status{% if sheet.progress_locked %} locked{% endif %}">{{ sheet.evaluation_label }}</span>
+    {% if sheet.schedule_summary %}<span class="mobile-only mobile-sheet-note">{{ sheet.schedule_summary }}</span>{% endif %}
+    {% if sheet.mcq_attempts %}<span class="mobile-only mobile-sheet-note">C3: {{ sheet.mcq_attempts }} attempt{{ 's' if sheet.mcq_attempts != 1 else '' }} · {{ sheet.mcq_incorrect_attempts }} incorrect</span>{% endif %}
+    <span id="edit-summary" data-dirty="false" role="status" aria-live="polite">No changes yet.</span>
 </div>
-<div class="edit-only no-print">
-    <div class="selection-tools">
+<div class="selection-tools edit-only no-print">
         <span id="selection-count" role="status" aria-live="polite">0 tiles selected</span>
+        <button type="submit" class="btn mobile-only mobile-save">Save</button>
+        <a class="mobile-only mobile-cancel" href="/admin/sheet/{{ sheet.sheet_id }}">Cancel</a>
         <button type="button" class="btn secondary" id="select-all">Select all</button>
         <button type="button" class="btn secondary" id="clear-selection">Clear</button>
-        {% for value, label in [('completed', 'Completed'), ('uncompleted', 'Uncompleted'), ('na', 'N/A'), ('', 'Reopen')] %}
+        {% for value, label in [('completed', 'Completed'), ('uncompleted', 'Uncompleted'), ('na', 'N/A'), ('', 'Restore')] %}
         <button type="button" class="btn secondary apply-status" data-status="{{ value }}" disabled>{{ label }}</button>
         {% endfor %}
-    </div>
-    <p class="hint">Edit clue text inside a tile. Click its coordinate to select it, then apply a status above.</p>
+</div>
+<div class="edit-only no-print">
+    <p class="hint desktop-only">Edit clue text inside a tile. Click its coordinate to select it, then apply a status above.</p>
     <div class="evaluation-grid" id="evaluation-grid" role="group" aria-label="Edit bingo tiles">
     {% for row in 'ABCDE' %}
     {% for column in range(1,6) %}
@@ -160,20 +240,21 @@
             {% for question in mcqs %}<option value="{{ question.id }}"{% if question.id == sheet.multiple_choice_question_id %} selected{% endif %}>{{ question.question }}</option>{% endfor %}
         </select>
     </div>
-    <p class="hint clue-warning">Changing a clue clears its saved progress. Changing C3 resets its answer and attempts. Other attempt history is preserved.</p>
-    <details><summary>Keyboard shortcuts</summary><p class="hint">Focus a tile coordinate: arrows move, Space or Enter selects, Shift + arrows or Shift-click selects a range, ⌘/Ctrl + A selects all, and Escape clears selection.</p></details>
+    <p class="hint clue-warning"><span class="desktop-only">Changing a clue clears its saved progress. Changing C3 resets its answer and attempts. Other attempt history is preserved.</span><span class="mobile-only">Edits reset tile progress and C3 attempts.</span></p>
+    <details class="desktop-only"><summary>Keyboard shortcuts</summary><p class="hint">Focus a tile coordinate: arrows move, Space or Enter selects, Shift + arrows or Shift-click selects a range, ⌘/Ctrl + A selects all, and Escape clears selection.</p></details>
 </div>
 {% for position in clues_by_position.keys()|list + ['C3'] %}
 <input type="hidden" name="{{ position }}" value="{{ (sheet.evaluation_statuses or {}).get(position, '') }}">
 {% endfor %}
 <div class="view-only">
     {% include "_evaluation_note.html" %}
+    {% set inspect_clues = true %}
     {% include "_board.html" %}
     {% set reveal_answer = true %}
     {% include "_mcq.html" %}
 </div>
 <div class="edit-only no-print teacher-note field">
-    <label for="note">Teacher message (optional)</label>
+    <label for="note"><span class="desktop-only">Teacher message (optional)</span><span class="mobile-only">Note (optional)</span></label>
     <textarea id="note" name="note" rows="2" maxlength="1000">{{ sheet.evaluation_note }}</textarea>
     <div class="actions" style="margin-top:12px">
         <button class="btn" type="submit">Save changes</button>
@@ -182,4 +263,27 @@
 </div>
 </form>
 {% include "_inline_sheet_script.html" %}
+<script>
+(() => {
+    const mobile = matchMedia('(max-width: 760px)');
+    const toolbar = document.querySelector('.sheet-preview-actions');
+    const edit = document.getElementById('toggle-edit');
+    const archive = document.querySelector('.archive-sheet-form');
+    const editMarker = document.createComment('edit action');
+    const archiveMarker = document.createComment('archive action');
+    edit.before(editMarker);
+    archive.before(archiveMarker);
+    function arrange() {
+        if (mobile.matches) {
+            toolbar.prepend(edit, archive);
+        } else {
+            editMarker.after(edit);
+            archiveMarker.after(archive);
+        }
+    }
+    mobile.addEventListener('change', arrange);
+    arrange();
+})();
+</script>
+{% include "_admin_board_reader.html" %}
 {% endblock %}

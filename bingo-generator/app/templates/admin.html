@@ -16,6 +16,7 @@
         .student-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
         .student-header h3 { margin: 0 0 4px; }
         .student-header .hint { margin: 2px 0; }
+        .student-header-actions { display: flex; align-items: flex-start; gap: 6px; }
         .sheet-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .sheet-row-actions { flex-wrap: nowrap; gap: 8px; width:100%; }
         td.links .sheet-row-actions > a { text-decoration:none; }
@@ -25,6 +26,7 @@
         .sheet-row-actions .icon-action:hover { background:#e3efff; }
         .sheet-row-actions .row-edit { margin-left:auto; }
         .sheet-row-actions .row-delete { margin:0; }
+        .sheet-row-actions .row-archive, .sheet-row-actions .row-print { display:none; }
         .sheet-row-actions .icon-action.delete-action { color:#fff; background:#c53030; border-color:#c53030; }
         .sheet-row-actions .icon-action.delete-action:hover { background:#a92323; }
         .sheet-row-actions a:focus-visible,.sheet-row-actions button:focus-visible { outline:2px solid #0066cc; outline-offset:3px; }
@@ -103,6 +105,84 @@
         .generate-dialog h2 { margin: 0 0 8px; font-size: 19px; }
         .generate-dialog .hint { color: #627d98; font-size: 13px; line-height: 1.5; margin: 0 0 20px; }
         .generate-dialog .row-actions { justify-content: flex-end; margin-top: 20px; }
+        #hold-delete-dialog .delete-confirm { background: #c53030; color: white; border-color: #c53030; }
+        @media screen and (max-width: 760px) {
+            .search { gap: 8px; padding: 0; border: 0; background: transparent; margin-bottom: 14px; }
+            .search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+            .search-row input { width: 100%; border-radius: 8px; }
+            .search-row .mobile-search-icon { padding: 8px; background: white; color: #526b82; border-color: #cbd2d9; }
+            .search-tools { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
+            .search-tools .btn { white-space: normal; padding: 8px 6px; font-size: 12px; min-height: 40px; flex: 1; border: 0; background: transparent; color: #0066cc; }
+            .search-tools [data-tool-dialog="add-student-dialog"] { font-weight: 700; }
+            .filter-fields { display: none; }
+            .mobile-filter-sheet[open] .filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
+            .filter-fields input, .filter-fields select { padding: 6px; }
+            .empty-students { text-align: center; padding: 24px 12px; }
+            .empty-students p { margin: 0; }
+            #students-heading { margin-bottom: 8px; }
+            #clear-search { grid-column: 1 / -1; justify-self: start; min-height: 36px; padding: 4px 10px; }
+            .archive-feedback { margin: 0; font-size: 12px; color: #216e39; }
+            .results-summary { gap: 6px; font-size: 13px; }
+            .results-summary label { min-height: 44px; }
+            .student-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+            .student-header-actions { gap: 6px; }
+            .student-profile { touch-action: pan-y; user-select: none; -webkit-touch-callout: none; }
+            .student-edit-details { display: none; }
+            .mobile-profile-edit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            .mobile-profile-edit:focus-visible { position: static; width: auto; height: auto; clip-path: none; }
+            .student-edit-dialog .field-grid { grid-template-columns: 1fr; gap: 10px; }
+            .student-edit-dialog .row-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 14px; }
+            .student-edit-dialog .row-actions .btn { min-height: 42px; }
+            .student-header .generate-sheet-form .btn { width: 40px; height: 40px; font-size: 23px; line-height: 1; padding: 0; min-height: 40px; }
+            .student-header .generate-label-desktop { display: none; }
+            .student-header .generate-label-mobile { display: inline; }
+            .student-header .hint { font-size: 12px; }
+            .student-header .student-contact { overflow-wrap: anywhere; }
+            .table-wrap tr { position: relative; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-touch-callout: none; }
+            .table-wrap tr:active { background: #edf5fc; }
+            .table-wrap tr.swiping { overflow: hidden; background: #e5f0fb; }
+            .table-wrap tr.swiping[data-swipe-direction="right"]::after { right: auto; left: 12px; }
+            .table-wrap tr.swiping::after { content: attr(data-swipe-label); position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #0066cc; font-size: 12px; font-weight: 700; pointer-events: none; }
+            .table-wrap tr.swiping > td { transform: translateX(var(--swipe-x, 0px)); }
+            .table-wrap tr.swipe-ready { background: #d6eadf; }
+            .table-wrap tr.swipe-ready::after { color: #216e39; }
+            .table-wrap tr:has(.sheet-open:focus-visible) { outline: 2px solid #0066cc; outline-offset: 3px; }
+            td.links .sheet-row-actions > .sheet-open { position: absolute; width: 1px; height: 1px; min-height: 0 !important; padding: 0 !important; overflow: hidden; clip-path: inset(50%); }
+            .table-wrap .sheet-extra, .table-wrap tbody td:nth-last-child(2) { display: none; }
+            .table-wrap .sheet-select { gap: 8px; }
+            .student-options { margin-top: 4px; }
+            .student-header > div { min-width: 0; overflow-wrap: anywhere; }
+            .student-header h3 { font-size: 16px; }
+            .generate-sheet-form .btn { width: 100%; }
+            .table-wrap { border: 0; overflow: visible; }
+            .table-wrap table { display: block; width: 100%; min-width: 0; }
+            .table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            .table-wrap tbody { display: grid; gap: 10px; }
+            .table-wrap tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 12px; border: 1px solid #d9e2ec; border-radius: 8px; }
+            .table-wrap tbody td { display: block; padding: 0; border: 0; min-width: 0; max-width: none; overflow-wrap: anywhere; }
+            .table-wrap td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; color: #627d98; }
+            .table-wrap .sheet-select { grid-column: 2; grid-row: 1; justify-self: end; display: flex; align-items: center; width: auto; }
+            .table-wrap .sid { grid-column: 1; grid-row: 1; font-size: 14px; font-weight: 700; align-self: center; }
+            .table-wrap .assigned-cell, .table-wrap .progress-cell, .table-wrap .links { grid-column: 1 / -1; }
+            .table-wrap .progress-cell { padding: 4px 0; border: 0; }
+            .progress-meter progress { flex: 1; width: auto; }
+            .progress-caption { white-space: normal; }
+            .sheet-row-actions { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 40px); gap: 5px; }
+            .sheet-row-actions .row-delete, .sheet-row-actions .row-archive { display: none; }
+            .sheet-row-actions .row-print { display: block; }
+            .sheet-row-actions .icon-action { width: 40px; height: 40px; margin: 0; }
+            td.links .sheet-row-actions > a:not(.icon-action) { display: flex; justify-content: center; align-items: center; min-height: 40px; padding: 6px 3px; }
+            .sheet-actions select { min-width: 0; width: 100%; }
+            .student-options summary { padding: 10px 0; min-height: 44px; }
+            input[type=checkbox] { width: 20px; height: 20px; }
+            .bulk-row { gap: 6px; }
+            .bulk-row .btn { padding-inline: 10px; }
+            .tool-dialog, .generate-dialog { width: calc(100% - 24px); max-height: calc(100% - 24px); padding: 16px; overflow: auto; }
+        }
+        @media screen and (max-width: 350px) {
+            .sheet-row-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .sheet-row-actions > a:not(.icon-action) { grid-column: 1 / -1; }
+        }
     </style>
     <div class="heading"><h1>Students and sheets</h1></div>
 
@@ -134,16 +214,18 @@
         {% endif %}
         <form class="search panel" id="admin-search" method="get" action="/admin" role="search">
             <div class="search-row">
-                <input type="search" name="q" value="{{ query }}" placeholder="Name, email, WhatsApp or sheet ID" aria-label="Search students and bingo sheets" autocomplete="off">
-                <button type="submit" class="btn">Search</button>
+                <input type="search" name="q" value="{{ query }}" placeholder="Search students or sheets" aria-label="Search students and bingo sheets" autocomplete="off">
+                <button type="submit" class="btn desktop-only">Search</button>
+                <button type="submit" class="btn mobile-only mobile-search-icon" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+                <button type="button" class="btn mobile-only mobile-search-icon" id="mobile-filters" aria-haspopup="dialog" aria-label="Filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="9" cy="18" r="2" fill="white"/></svg></button>
                 <button type="button" class="btn secondary" id="clear-search" {% if not query %}hidden{% endif %}>Clear</button>
-                <div class="search-tools" role="group" aria-label="Student and sheet actions">
+                <div id="student-tools" class="search-tools" role="group" aria-label="Student and sheet actions">
                     <button type="button" class="btn subtle" data-tool-dialog="add-student-dialog" aria-haspopup="dialog">Add student</button>
                     <button type="button" class="btn subtle" data-tool-dialog="import-csv-dialog" aria-haspopup="dialog">Import CSV</button>
                     <button type="button" class="btn subtle" data-tool-dialog="auto-assign-dialog" aria-haspopup="dialog">Auto-assign</button>
                 </div>
             </div>
-            <div class="filter-fields">
+            <div class="filter-fields" id="admin-filters">
                 <div class="field">
                     <label for="progress-filter">Progress</label>
                     <select id="progress-filter" name="progress">
@@ -188,6 +270,10 @@
                     </select>
                 </div>
             </div>
+            <dialog class="mobile-filter-sheet" id="admin-filter-sheet" aria-labelledby="admin-filter-title">
+                <button type="button" class="filter-handle" aria-label="Close filters" autofocus><span aria-hidden="true"></span></button><h2 id="admin-filter-title">Filters</h2><div class="filter-sheet-content"></div>
+            </dialog>
+            <p class="mobile-only archive-feedback" id="archive-feedback" role="status" hidden></p>
             <div class="results-summary">
                 <span id="search-summary" class="meta" role="status">{{ accounts|length }} student{{ '' if accounts|length == 1 else 's' }} · {{ matched }} sheet{{ '' if matched == 1 else 's' }}</span>
                 <label id="select-visible-control"><input type="checkbox" id="select-visible-sheets"> Select visible sheets</label>
@@ -298,20 +384,20 @@
                 </thead>
                 <tbody>
                     {% for row in sheets %}
-                    <tr>
+                    <tr data-sheet-url="/admin/sheet/{{ row.sheet_id }}" data-swipe-label="{{ 'Restore' if row.archived_at else 'Archive' }}" data-swipe-direction="{{ 'right' if row.archived_at else 'left' }}">
                         <td class="sheet-select"><input class="download-sheet-checkbox" data-archived="{{ 'yes' if row.archived_at else 'no' }}" type="checkbox" form="bulk-download-form" name="sheet_ids" value="{{ row.sheet_id }}" aria-label="Select sheet {{ row.sheet_id }}"></td>
                         <td class="sid">{{ row.sheet_id }}{% if row.archived_at %}<br><span class="hint">Archived</span>{% endif %}</td>
-                        <td>{{ row.assigned_email or 'Unassigned' }}</td>
-                        <td>{{ row.assigned_date or ('Unknown' if row.assigned_email else '—') }}</td>
-                        <td>{{ account_teachers.get(row.assigned_email|lower) or row.teacher_name or '—' }}</td>
+                        <td class="assigned-cell{% if not needs_assignment %} sheet-extra{% endif %}" data-label="Assigned to">{{ row.assigned_email or 'Unassigned' }}</td>
+                        <td class="sheet-extra" data-label="Date assigned (Pacific)">{{ row.assigned_date or ('Unknown' if row.assigned_email else '—') }}</td>
+                        <td class="sheet-extra" data-label="Teacher">{{ account_teachers.get(row.assigned_email|lower) or row.teacher_name or '—' }}</td>
                         {% set stats = sheet_progress[row.id] %}
-                        <td class="progress-cell">
+                        <td class="progress-cell" data-label="Progress">
                             <span class="progress-label">{{ stats.label }}</span>
                             <div class="progress-meter"><progress max="25" value="{{ stats.count }}" aria-label="Progress for {{ row.sheet_id }}">{{ stats.percent }}%</progress><span>{{ stats.percent }}%</span></div>
                             <span class="progress-caption">{{ stats.count }} / 25 tiles{% if row.evaluation_status == 'uncompleted' %} · Not completed{% elif row.evaluation_status == 'na' %} · N/A{% endif %}{% if stats.locked %} · Locked{% endif %}</span>
                         </td>
-                        <td class="updated-cell">{% if stats.updated %}<time datetime="{{ stats.updated.isoformat() }}Z">{{ stats.updated_label }}</time>{% else %}No updates yet{% endif %}</td>
-                        <td>
+                        <td class="updated-cell sheet-extra" data-label="Updated (Pacific)">{% if stats.updated %}<time datetime="{{ stats.updated.isoformat() }}Z">{{ stats.updated_label }}</time>{% else %}No updates yet{% endif %}</td>
+                        <td class="sheet-extra" data-label="C3 answer">
                             {% if 'C3' in row.marked %}Correct{% elif row.mcq_incorrect_attempts %}Incorrect{% else %}Not answered{% endif %}
                             {% if row.mcq_incorrect_attempts %}
                             <br>{{ row.mcq_incorrect_attempts }} wrong attempt{{ 's' if row.mcq_incorrect_attempts != 1 else '' }}
@@ -320,10 +406,15 @@
                         <td>{{ row.mcq_attempts }}</td>
                         <td class="links">
                             <div class="sheet-actions sheet-row-actions">
-                                <a href="/admin/sheet/{{ row.sheet_id }}">Open</a>
+                                <a class="sheet-open" href="/admin/sheet/{{ row.sheet_id }}" aria-label="Open sheet {{ row.sheet_id }}">Open</a>
                                 <a class="btn secondary" href="/admin/sheet/{{ row.sheet_id }}/duplicate">Duplicate</a>
                                 <a class="icon-action row-edit" href="/admin/sheet/{{ row.sheet_id }}/edit" title="Edit sheet" aria-label="Edit sheet {{ row.sheet_id }}">{{ action_icon('edit') }}</a>
                                 <button type="button" class="icon-action" popovertarget="sheet-download-menu" data-sheet-download="{{ row.sheet_id }}" data-pdf-url="/admin/sheet/{{ row.sheet_id }}/pdf" data-word-url="/sheet/{{ row.sheet_id }}/download" title="Download sheet" aria-label="Download sheet {{ row.sheet_id }}">{{ action_icon('download') }}</button>
+                                <form class="row-archive mobile-only" method="post" action="/admin/sheets/manage">
+                                    <input type="hidden" name="sheet_ids" value="{{ row.sheet_id }}">
+                                    <input type="hidden" name="action" value="{{ 'restore' if row.archived_at else 'archive' }}">
+                                </form>
+                                <span class="row-print"><a class="icon-action" href="/sheet/{{ row.sheet_id }}/pdf?preview=true" target="_blank" rel="noopener" title="Print sheet" aria-label="Print sheet {{ row.sheet_id }}">{{ action_icon('print') }}</a></span>
                                 <form class="row-delete" method="post" action="/admin/sheet/{{ row.sheet_id }}/delete"
                                       onsubmit="return confirm('Permanently delete this bingo sheet and its saved progress?');">
                                     <button type="submit" class="icon-action delete-action" title="Delete sheet" aria-label="Delete sheet {{ row.sheet_id }}">{{ action_icon('trash') }}</button>
@@ -381,7 +472,7 @@
                     {% set student_sheets = sheets_by_student[account.email] %}
                     <article class="panel">
                         <div class="student-header">
-                            <div>
+                            <div class="student-profile" data-student-edit="{{ account.id }}">
                                 <h3>{{ account.student_name or account.email }}</h3>
                                 {% if account.student_name %}<div class="hint">{{ account.email }}</div>{% endif %}
                                 <div class="hint">Teacher: {{ account.teacher_name or 'Unassigned' }}</div>
@@ -389,10 +480,13 @@
                                 <div class="hint">{{ [account.parent_name, account.parent_email, account.parent_whatsapp]|reject('equalto', '')|join(' · ') }}</div>
                                 {% endif %}
                             </div>
+                            <div class="student-header-actions">
+                            <button type="button" class="mobile-only mobile-profile-edit btn subtle" data-profile-edit="{{ account.id }}">Edit student</button>
                             <form class="generate-sheet-form" data-student-name="{{ account.student_name or account.email }}" method="post" action="/admin/sheets">
                                 <input type="hidden" name="student_email" value="{{ account.email }}">
-                                <button type="submit" class="btn">Generate bingo sheets</button>
+                                <button type="submit" class="btn" aria-label="Generate bingo sheets" title="Generate bingo sheets"><span class="generate-label-desktop">Generate bingo sheets</span><span class="mobile-only generate-label-mobile" aria-hidden="true">+</span></button>
                             </form>
+                            </div>
                         </div>
                         {{ draft_list(previews_by_student[account.email]) }}
                         {% if student_sheets %}
@@ -401,7 +495,7 @@
                         <p class="hint">No assigned bingo sheets yet.</p>
                         {% endif %}
 
-                        <details class="student-options">
+                        <details class="student-options student-edit-details" id="student-edit-details-{{ account.id }}">
                             <summary>Edit details</summary>
                             <form method="post" action="/admin/students/{{ account.id }}/edit">
                                 <div class="field-grid">
@@ -426,9 +520,13 @@
                                         <input type="tel" id="parent-whatsapp-{{ account.id }}" name="parent_whatsapp" value="{{ account.parent_whatsapp }}">
                                     </div>
                                 </div>
-                                <button type="submit" class="btn">Save details</button>
+                                <div class="row-actions"><button type="submit" class="btn">Save details</button><button type="button" class="btn subtle mobile-only" data-close-tool>Cancel</button></div>
                             </form>
                         </details>
+                        <dialog class="tool-dialog student-edit-dialog" id="student-edit-dialog-{{ account.id }}" aria-labelledby="student-edit-title-{{ account.id }}">
+                            <h2 id="student-edit-title-{{ account.id }}">Edit student</h2>
+                            <div class="student-edit-content"></div>
+                        </dialog>
                         <details class="student-options">
                             <summary>Student options</summary>
                             <form method="post" action="/admin/students/remove"
@@ -445,7 +543,7 @@
                         </details>
                     </article>
                     {% else %}
-                    <p class="hint">{{ "No students match this search." if query else "No students yet." }}</p>
+                    <div class="empty-students"><p class="hint">{{ "No students match this search." if query else "No students yet." }}</p></div>
                     {% endfor %}
                 </div>
             </section>
@@ -458,6 +556,16 @@
             </section>
             {% endif %}
         </div>
+    <dialog class="tool-dialog" id="hold-delete-dialog" aria-labelledby="hold-delete-title">
+        <h2 id="hold-delete-title">Delete bingo sheet?</h2>
+        <p class="hint" id="hold-delete-description"></p>
+        <form method="post" id="hold-delete-form">
+            <div class="row-actions">
+                <button type="button" class="btn subtle" data-close-tool autofocus>Cancel</button>
+                <button type="submit" class="btn delete-confirm">Delete sheet</button>
+            </div>
+        </form>
+    </dialog>
     <div id="sheet-download-menu" class="sheet-download-popover" popover aria-label="Download format">
         <a id="download-menu-pdf" href="#">
             <span class="file-format" aria-hidden="true">PDF</span>
@@ -598,11 +706,142 @@
         });
     </script>
     <script>
-        document.querySelectorAll('[data-tool-dialog]').forEach(button => {
-            const dialog = document.getElementById(button.dataset.toolDialog);
-            button.addEventListener('click', () => dialog.showModal());
-            dialog.querySelector('[data-close-tool]').addEventListener('click', () => dialog.close());
+        const cardMobile = matchMedia('(max-width: 760px)');
+        let holdTimer, heldCard, holdOrigin, suppressedCard, swipeCard, swipeDistance = 0;
+        const holdDialog = document.getElementById('hold-delete-dialog');
+        function showDeleteCard(card) {
+            const deleteForm = card.querySelector('.row-delete');
+            if (!deleteForm || holdDialog.open) return;
+            suppressedCard = card;
+            document.getElementById('hold-delete-form').action = deleteForm.action;
+            document.getElementById('hold-delete-description').textContent = card.querySelector('.sid').textContent.trim() + ' and its saved progress will be permanently deleted.';
+            holdDialog.showModal();
+        }
+        let profileTimer, heldProfile, profileOrigin;
+        function openStudentEditor(profile) {
+            const id = profile.dataset.studentEdit;
+            const details = document.getElementById('student-edit-details-' + id);
+            const dialog = document.getElementById('student-edit-dialog-' + id);
+            if (dialog.open) return;
+            const form = details.querySelector('form');
+            dialog.querySelector('.student-edit-content').append(form);
+            dialog.addEventListener('close', () => details.append(form), { once: true });
+            dialog.showModal();
+        }
+        function cancelProfileHold() {
+            clearTimeout(profileTimer);
+            heldProfile = null;
+        }
+        const ignoreCardTarget = target => target.closest('a, button, input, label, select, textarea, form, summary');
+        function cancelHold() {
+            clearTimeout(holdTimer);
+            heldCard = null;
+        }
+        function resetSwipe() {
+            if (swipeCard) {
+                swipeCard.classList.remove('swiping', 'swipe-ready');
+                swipeCard.style.removeProperty('--swipe-x');
+            }
+            swipeCard = null;
+            swipeDistance = 0;
+        }
+        document.addEventListener('pointerdown', event => {
+            cancelHold();
+            resetSwipe();
+            cancelProfileHold();
+            suppressedCard = null;
+            const profile = event.target.closest('.student-profile');
+            if (cardMobile.matches && event.isPrimary && event.button === 0 && profile) {
+                heldProfile = profile;
+                profileOrigin = { x: event.clientX, y: event.clientY };
+                profileTimer = setTimeout(() => {
+                    const target = heldProfile;
+                    cancelProfileHold();
+                    if (target) openStudentEditor(target);
+                }, 650);
+                return;
+            }
+            const card = event.target.closest('[data-sheet-url]');
+            if (!cardMobile.matches || !event.isPrimary || event.button !== 0 || !card || ignoreCardTarget(event.target)) return;
+            heldCard = card;
+            if (event.clientX > 22 && event.clientX < innerWidth - 22) swipeCard = card;
+            holdOrigin = { x: event.clientX, y: event.clientY };
+            holdTimer = setTimeout(() => {
+                if (!heldCard) return;
+                const card = heldCard;
+                cancelHold();
+                resetSwipe();
+                showDeleteCard(card);
+            }, 650);
         });
+        document.addEventListener('pointermove', event => {
+            if (heldProfile && Math.hypot(event.clientX - profileOrigin.x, event.clientY - profileOrigin.y) > 10) cancelProfileHold();
+            if (!heldCard && !swipeCard) return;
+            const dx = event.clientX - holdOrigin.x;
+            const dy = event.clientY - holdOrigin.y;
+            if (Math.hypot(dx, dy) > 10) cancelHold();
+            if (!swipeCard) return;
+            if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) { resetSwipe(); return; }
+            const direction = swipeCard.dataset.swipeDirection === 'right' ? 1 : -1;
+            if (dx * direction > 12 && Math.abs(dx) > Math.abs(dy)) {
+                if (!swipeCard.hasPointerCapture(event.pointerId)) swipeCard.setPointerCapture(event.pointerId);
+                swipeDistance = dx * direction;
+                swipeCard.classList.add('swiping');
+                swipeCard.style.setProperty('--swipe-x', direction * Math.min(swipeDistance, 130) + 'px');
+                swipeCard.classList.toggle('swipe-ready', swipeDistance >= 85);
+            } else if (swipeDistance) {
+                swipeDistance = 0;
+                swipeCard.classList.remove('swiping', 'swipe-ready');
+                swipeCard.style.removeProperty('--swipe-x');
+            }
+        });
+        document.addEventListener('pointerup', () => {
+            cancelProfileHold();
+            const card = swipeCard;
+            const distance = swipeDistance;
+            cancelHold();
+            resetSwipe();
+            if (card && distance > 12) {
+                suppressedCard = card;
+                if (distance >= 85) card.querySelector('.row-archive').requestSubmit();
+            }
+        });
+        function cancelGesture() { cancelHold(); resetSwipe(); cancelProfileHold(); }
+        document.addEventListener('pointercancel', cancelGesture);
+        document.addEventListener('scroll', cancelGesture, true);
+        document.addEventListener('contextmenu', event => {
+            const profile = event.target.closest('.student-profile');
+            if (cardMobile.matches && profile) {
+                event.preventDefault();
+                cancelProfileHold();
+                openStudentEditor(profile);
+                return;
+            }
+            const card = event.target.closest('[data-sheet-url]');
+            if (cardMobile.matches && card && !ignoreCardTarget(event.target)) {
+                event.preventDefault();
+                if (swipeDistance) return;
+                cancelGesture();
+                showDeleteCard(card);
+            }
+        });
+        document.addEventListener('click', event => {
+            const row = event.target.closest('[data-sheet-url]');
+            if (row && suppressedCard === row && !ignoreCardTarget(event.target)) {
+                suppressedCard = null;
+                return;
+            }
+            if (row && cardMobile.matches && !ignoreCardTarget(event.target)) {
+                if (!window.getSelection()?.toString()) window.location.assign(row.dataset.sheetUrl);
+            }
+            const profileEdit = event.target.closest('[data-profile-edit]');
+            if (profileEdit) openStudentEditor(profileEdit.closest('.student-header').querySelector('.student-profile'));
+            const button = event.target.closest('[data-tool-dialog]');
+            if (button) document.getElementById(button.dataset.toolDialog).showModal();
+            const close = event.target.closest('[data-close-tool]');
+            if (close) close.closest('dialog').close();
+        });
+        attachMobileFilterSheet(document.getElementById('mobile-filters'), document.getElementById('admin-filter-sheet'), document.getElementById('admin-filters'));
 
         const searchForm = document.getElementById('admin-search');
         const searchInput = searchForm.elements.q;
@@ -610,6 +849,34 @@
         const summary = document.getElementById('search-summary');
         let searchTimer;
         let activeSearch;
+        const archiveField = searchForm.elements.archive;
+        const archiveFeedback = document.getElementById('archive-feedback');
+        document.addEventListener('submit', async event => {
+            const form = event.target;
+            if (!cardMobile.matches || !form.matches('.row-archive')) return;
+            event.preventDefault();
+            if (form.dataset.pending) return;
+            form.dataset.pending = 'true';
+            const button = form.querySelector('button');
+            if (button) button.disabled = true;
+            const action = form.elements.namedItem('action').value;
+            const sheet = form.elements.sheet_ids.value;
+            try {
+                const response = await fetch(form.getAttribute('action'), { method: 'POST', body: new FormData(form) });
+                if (!response.ok || !response.redirected) throw new Error('Archive action failed');
+                clearTimeout(searchTimer);
+                activeSearch?.abort();
+                await refreshResults();
+                archiveFeedback.textContent = sheet + (action === 'archive' ? ' archived.' : ' restored.');
+                archiveFeedback.hidden = false;
+            } catch (error) {
+                archiveFeedback.textContent = 'Could not update the sheet. Try again.';
+                archiveFeedback.hidden = false;
+            } finally {
+                delete form.dataset.pending;
+                if (button) button.disabled = false;
+            }
+        });
 
         function scheduleSearch() {
             clearTimeout(searchTimer);
@@ -648,7 +915,11 @@
         searchForm.elements.assignment.addEventListener('change', scheduleSearch);
         searchForm.elements.assigned_date.addEventListener('change', scheduleSearch);
         searchForm.elements.teacher.addEventListener('input', scheduleSearch);
-        searchForm.elements.archive.addEventListener('change', scheduleSearch);
+        archiveField.addEventListener('change', scheduleSearch);
+        if (cardMobile.matches && !new URLSearchParams(location.search).has('archive')) {
+            archiveField.value = 'all';
+            refreshResults();
+        }
         clearSearch.addEventListener('click', () => {
             searchInput.value = '';
             searchInput.focus();

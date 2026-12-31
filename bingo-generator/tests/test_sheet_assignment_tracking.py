@@ -1,5 +1,5 @@
 from app import auth
-from app.models import BingoSheet
+from app.models import BingoSheet, User
 from tests.auth_helpers import session_cookie_value
 from tests.test_admin_progress import make_sheet
 from tests.test_question_bank import bank
@@ -145,3 +145,25 @@ def test_student_teacher_filter_includes_students_without_sheets(bank):
         "teacher_name": "",
     }).status_code == 200
     assert "CB-EVALUATE" not in client.get("/admin?teacher=priya").text
+
+
+def test_deleting_last_sheet_preserves_existing_student(bank):
+    client, sessions = bank
+    make_sheet(sessions)
+    with sessions() as db:
+        account = db.query(User).filter_by(email="student@example.com").one()
+        account.registered_student = False
+        account.student_name = "Existing Student"
+        db.commit()
+
+    response = client.post("/admin/sheet/CB-EVALUATE/delete")
+    assert response.status_code == 200
+    assert "Existing Student" in response.text
+    assert "CB-EVALUATE" not in client.get("/admin?archive=all").text
+    assert "Existing Student" in client.get("/admin?archive=all").text
+
+    with sessions() as db:
+        account = db.query(User).filter_by(email="student@example.com").one()
+        assert account.registered_student
+        assert db.query(BingoSheet).filter_by(assigned_email=account.email).count() == 0
+        assert auth.account_is_authorized(db, account.email)
