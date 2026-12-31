@@ -1,0 +1,49 @@
+<dialog class="admin-clue-reader" id="admin-clue-reader" aria-labelledby="admin-clue-title">
+    <h2 id="admin-clue-title" tabindex="-1" autofocus></h2>
+    <p id="admin-clue-text"></p>
+    <button type="button" class="clue-reader-dismiss" aria-label="Close clue"></button>
+</dialog>
+<script>
+(() => {
+    const reader = document.getElementById('admin-clue-reader');
+    let ownsHistoryEntry = false;
+    let historyClosing = false;
+    window.addEventListener('popstate', () => {
+        if (reader.open && ownsHistoryEntry) {
+            historyClosing = true;
+            ownsHistoryEntry = false;
+            reader.close();
+        }
+    });
+    function inspect(tile) {
+        if (!tile || reader.open) return;
+        reader.classList.toggle('marked', tile.classList.contains('marked'));
+        reader.querySelector('h2').textContent = tile.dataset.position;
+        reader.querySelector('p').textContent = tile.querySelector('.clue-text').textContent;
+        reader.showModal();
+        history.pushState({ ...history.state, adminClueReader: true }, '', location.href);
+        ownsHistoryEntry = true;
+    }
+    document.addEventListener('click', event => inspect(event.target.closest('[data-inspect-clues] .clue')));
+    document.addEventListener('keydown', event => {
+        const tile = event.target.closest('[data-inspect-clues] .clue');
+        if (tile && ['Enter', ' '].includes(event.key)) {
+            event.preventDefault();
+            inspect(tile);
+        }
+    });
+    reader.querySelector('button').addEventListener('click', () => reader.close());
+    reader.addEventListener('close', () => {
+        if (ownsHistoryEntry && !historyClosing) {
+            ownsHistoryEntry = false;
+            history.back();
+        }
+        historyClosing = false;
+    });
+    reader.addEventListener('click', event => {
+        if (event.target !== reader) return;
+        const rect = reader.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) reader.close();
+    });
+})();
+</script>

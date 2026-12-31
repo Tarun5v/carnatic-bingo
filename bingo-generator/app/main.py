@@ -742,7 +742,7 @@ def admin_home(
         except ValueError:
             return error_page(request, "Choose a valid assignment date.", 422, user=user)
     teacher = teacher.strip()
-    tracking_filter = assignment != "all" or assigned_date or teacher or archive != "active"
+    tracking_filter = assignment != "all" or assigned_date or teacher or archive == "archived"
     search = q.strip()
     sheet_query = db.query(BingoSheet).order_by(BingoSheet.id.desc())
     assigned_accounts = db.query(func.lower(BingoSheet.assigned_email)).filter(
@@ -848,7 +848,7 @@ def admin_home(
     if progress not in {"all", "no_sheets"}:
         other_previews = []
         previews_by_student = {email: [] for email in known_accounts}
-    teacher_only = bool(teacher) and assignment == "all" and not assigned_date and archive == "active"
+    teacher_only = bool(teacher) and assignment == "all" and not assigned_date and archive != "archived"
     if progress == "no_sheets":
         accounts = [
             account for account in accounts
@@ -1531,6 +1531,11 @@ def admin_delete_sheet(identifier: str, request: Request, db: Session = Depends(
         return error_page(request, "Sheet not found.", 404, user=user)
 
     sheet_id = sheet.sheet_id
+    email = normalize_email(sheet.assigned_email)
+    if email:
+        account = db.query(User).filter_by(email=email).first()
+        if account is not None and not account.is_admin:
+            account.registered_student = True
     db.delete(sheet)
     db.commit()
     logger.info("Admin %s deleted sheet %s", user.email, sheet_id)

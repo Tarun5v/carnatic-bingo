@@ -20,11 +20,35 @@ textarea, select { width: 100%; font: inherit; padding: 8px; }
 label { display: block; font-weight: 600; margin: 5px 0; }
 summary { cursor: pointer; font-weight: 600; }
 {% include "_sheet_styles.html" %}
+{% include "_admin_board_reader_styles.html" %}
+ .preview-mobile-copy { display: none; }
+@media screen and (max-width: 760px) {
+    .preview-desktop-copy { display: none; }
+    .preview-mobile-copy { display: inline; }
+    body { padding: 12px; font-size: 14px; }
+    h1 { font-size: 21px; margin: 6px 0 8px; }
+    .preview-intro { margin: 0 0 14px; color: #627d98; font-size: 13px; line-height: 1.45; }
+    .card { display: flex; flex-direction: column; padding: 12px 8px; margin-bottom: 12px; }
+    .card .mc-question { order: 1; }
+    .card details { order: 2; }
+    .card h2 { font-size: 16px; margin: 0 4px 4px; }
+    .preview-meta { margin: 0 4px 8px; font-size: 12px; color: #627d98; overflow-wrap: anywhere; }
+    .actions { gap: 8px; margin: 10px 0; }
+    button { min-height: 42px; padding: 8px 12px; font-size: 13px; }
+    .preview-board-actions { margin: 8px 0; }
+    .preview-board-actions button { flex: 1; }
+    .clues { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    textarea, select { font-size: 16px; min-width: 0; }
+    .preview-footer { position: sticky; bottom: 0; z-index: 5; display: grid; grid-template-columns: 1fr 1fr; background: #f4f6f8; padding: 10px 0 max(10px, env(safe-area-inset-bottom)); margin: 0; box-shadow: 0 -6px 14px #f4f6f8; }
+    .preview-footer button:first-child { grid-column: 1 / -1; }
+    .preview-footer .secondary { border-color: transparent; background: transparent; }
+    .card details summary { padding: 10px 4px; }
+}
 </style>
 </head>
 <body><main>
 <h1>Review bingo sheets</h1>
-<p>Review each board for the student below. Reshuffle to draw a new board, or edit its clues before confirming. Students can open these sheets after confirmation.</p>
+<p class="preview-intro"><span class="preview-desktop-copy">Review each board for the student below. Reshuffle to draw a new board, or edit its clues before confirming. Students can open these sheets after confirmation.</span><span class="preview-mobile-copy">Review, reshuffle or edit the boards before assigning.</span></p>
 <form method="post" action="/admin/previews/{{ preview.token }}">
 <input type="hidden" name="revision" value="{{ preview.revision }}">
 {% for board in boards %}
@@ -35,11 +59,12 @@ summary { cursor: pointer; font-weight: 600; }
 {% set mc_question = board.mc_question %}
 <section class="card">
     <h2>Sheet {{ loop.index }} of {{ boards|length }} · {{ sheet.student_name }}</h2>
-    <p>{{ sheet.assigned_email or 'Unassigned' }} · {{ sheet.sheet_id }}</p>
+    <p class="preview-meta">{{ sheet.assigned_email or 'Unassigned' }} · {{ sheet.sheet_id }}</p>
+    {% set inspect_clues = true %}
     {% include "_board.html" %}
     {% set reveal_answer = true %}
     {% include "_mcq.html" %}
-    <div class="actions">
+    <div class="actions preview-board-actions">
         <button class="secondary" type="submit" name="action" value="reshuffle:{{ index }}">Reshuffle this sheet</button>
     </div>
     <details>
@@ -62,11 +87,12 @@ summary { cursor: pointer; font-weight: 600; }
     </details>
 </section>
 {% endfor %}
-<div class="actions">
+<div class="actions preview-footer">
     <button type="submit" name="action" value="confirm">Confirm{% if boards|length > 1 %} all {{ boards|length }} sheets{% endif %} and assign</button>
     <button class="secondary" type="submit" name="action" value="save_exit">Save and exit</button>
     <button class="secondary" type="submit" name="action" value="cancel" formnovalidate onclick="return confirm('Discard these unassigned boards?');">Discard preview</button>
 </div>
 </form>
+{% include "_admin_board_reader.html" %}
 </main></body>
 </html>

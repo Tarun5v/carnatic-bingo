@@ -21,15 +21,48 @@
             event.returnValue = '';
         }
     });
+    const mobileSchedule = matchMedia('(max-width: 760px)');
+    const splitSchedules = [...document.querySelectorAll('[data-schedule-target]')].map(group => {
+        const target = document.getElementById(group.dataset.scheduleTarget);
+        const date = group.querySelector('input[type=date]');
+        const time = group.querySelector('input[type=time]');
+        function sync() {
+            const [day = '', clock = ''] = target.value.split('T');
+            date.value = day;
+            time.value = clock;
+            date.disabled = !mobileSchedule.matches;
+            time.disabled = !mobileSchedule.matches || !day;
+            time.required = mobileSchedule.matches && Boolean(day);
+        }
+        function write() {
+            target.value = date.value && time.value ? date.value + 'T' + time.value : '';
+            updateSummary();
+        }
+        date.addEventListener('change', () => {
+            time.disabled = !date.value;
+            time.required = Boolean(date.value);
+            if (!date.value) time.value = '';
+            else if (!time.value) time.value = '00:00';
+            write();
+        });
+        time.addEventListener('input', write);
+        target.addEventListener('input', sync);
+        mobileSchedule.addEventListener('change', sync);
+        sync();
+        return sync;
+    });
     document.getElementById('clear-schedule').addEventListener('click', () => {
         form.elements.namedItem('opens_at').value = '';
         form.elements.namedItem('closes_at').value = '';
+        splitSchedules.forEach(sync => sync());
         updateSummary();
     });
     const toggle = document.getElementById('toggle-edit');
     function updateToggle() {
         const editing = form.classList.contains('editing');
-        toggle.textContent = editing ? 'Done editing' : 'Edit sheet';
+        const label = editing ? 'Done editing' : 'Edit sheet';
+        toggle.querySelector('.edit-toggle-label').textContent = label;
+        toggle.setAttribute('aria-label', label);
         toggle.setAttribute('aria-expanded', String(editing));
     }
     toggle.addEventListener('click', () => {
@@ -38,8 +71,10 @@
     });
     updateToggle();
     function updateSummary() {
-        document.getElementById('edit-summary').textContent = serialize() !== originalForm ?
-            'Unsaved changes' : 'No changes yet.';
+        const summary = document.getElementById('edit-summary');
+        const dirty = serialize() !== originalForm;
+        summary.textContent = dirty ? 'Unsaved changes' : 'No changes yet.';
+        summary.dataset.dirty = String(dirty);
     }
     statusField.addEventListener('change', updateSummary);
     noteField.addEventListener('input', updateSummary);

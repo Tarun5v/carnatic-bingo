@@ -1,15 +1,36 @@
 {% extends "question_base.html" %}
 {% block title %}{{ 'Edit' if question else 'Add' }} question{% endblock %}
 {% block content %}
+<style>
+@media screen and (max-width: 760px) {
+    main > nav { grid-template-columns: 1fr; }
+    main > nav a[href="/admin"] { display: none; }
+    .editor > p:first-child { display: none; }
+    .editor > .hint, .editor .field > .hint, .editor fieldset > .hint { display: none; }
+    .editor > p:first-child { margin: 0 0 12px; }
+    .editor > p:first-child a { display: inline-flex; align-items: center; min-height: 36px; text-decoration: none; font-size: 13px; }
+    .editor h1 { margin: 0 0 14px; font-size: 22px; }
+    .editor .panel { background: transparent; border: 0; padding: 0; }
+    .editor .field { margin-bottom: 16px; }
+    .editor .field label { font-size: 12px; margin-bottom: 6px; text-transform: none; letter-spacing: 0; }
+    .editor textarea { border: 1px solid #cbd5df; border-radius: 9px; background: white; padding: 12px; line-height: 1.5; min-height: 96px; }
+    .editor select { width: 100%; border-radius: 8px; padding: 10px; }
+    .editor .option { background: white; margin-bottom: 6px; padding: 6px 8px; }
+    .editor .actions { display: flex; gap: 8px; }
+    .editor .actions .btn:first-child { flex: 1; text-align: center; border-radius: 8px; }
+    .editor .actions .btn.secondary { border: 0; background: transparent; padding-inline: 14px; }
+    .editor .clue-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+</style>
 <div class="editor">
-<p><a href="/admin/questions?kind={{ kind }}">Back to question bank</a></p>
+<p><a href="/admin/questions?kind={{ kind }}"><span aria-hidden="true" class="mobile-only">←&nbsp;</span><span class="desktop-only">Back to question bank</span><span class="mobile-only">Question bank</span></a></p>
 <h1>{{ 'Edit' if question else 'Add' }} {{ 'bingo clue' if kind == 'clues' else 'multiple-choice question' }}</h1>
 <p class="hint">{% if question %}Wording and answer changes apply to new sheets. Existing sheets keep the question they were assigned.{% else %}Save a question to make it available when generating new sheets.{% endif %}</p>
 {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
 <form class="panel" method="post" action="/admin/questions/{{ kind }}/{{ (question.id|string + '/edit') if question else 'new' }}">
 {% if kind == 'clues' %}
 <div class="field">
-    <label for="text">Bingo clue</label>
+    <label for="text" class="clue-label">Bingo clue</label>
     <textarea name="text" id="text" rows="4" maxlength="500" required placeholder="For example, a composition in Tamil">{{ values.get('text', '') }}</textarea>
     <p class="hint">Use a short description of something a student might hear at a concert.</p>
 </div>
@@ -35,7 +56,7 @@
     <select name="difficulty" id="difficulty">{% for level in difficulties %}<option value="{{ level }}"{% if values.get('difficulty','unrated') == level %} selected{% endif %}>{{ level|capitalize }}</option>{% endfor %}</select>
 </div>
 <div class="actions">
-    <button class="btn" type="submit">{{ 'Save changes' if question else 'Add question' }}</button>
+    <button class="btn" type="submit"><span class="desktop-only">{{ 'Save changes' if question else 'Add question' }}</span><span class="mobile-only">{{ 'Save' if question else 'Add' }}</span></button>
     <a class="btn secondary" href="/admin/questions?kind={{ kind }}">Cancel</a>
 </div>
 </form>
