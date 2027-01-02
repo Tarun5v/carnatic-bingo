@@ -1,0 +1,137 @@
+<dialog class="signature-pad" id="signature-pad" aria-labelledby="signature-title">
+    <div class="signature-heading">
+        <h2 id="signature-title">Signature</h2>
+        <button type="button" id="signature-close" aria-label="Close and save signature">×</button>
+    </div>
+    <canvas id="signature-canvas" width="720" height="500" aria-label="Artist signature drawing area"></canvas>
+    <div class="signature-footer"><span id="signature-status" role="status"></span><button type="button" id="signature-clear">Clear</button></div>
+</dialog>
+<style>
+.signature-trigger{display:none}
+.signature-thumbnail,.signature-trigger img{max-width:100%;max-height:56px;object-fit:contain}
+.signature-pad{box-sizing:border-box;width:min(500px,calc(100% - 24px));padding:16px;border:0;border-radius:14px;background:white;color:#243b53;max-height:90dvh}
+.signature-pad::backdrop{background:#102a4366}
+.signature-heading,.signature-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.signature-heading h2{margin:0;font-size:20px}
+.signature-heading button,.signature-footer button{border:0;background:transparent;color:#1559a1;min-height:44px;min-width:44px;font:inherit;cursor:pointer}
+.signature-heading button{font-size:26px}
+.signature-footer span{font-size:12px;color:#627d98}
+#signature-canvas{display:block;width:100%;height:auto;max-height:65dvh;border:1px solid #d9e2ec;border-radius:8px;background:#fff;touch-action:none}
+@media screen and (max-width:760px){
+ .signature-legacy{display:none!important}
+ .signature-trigger{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border:1px dashed #a8bacb;border-radius:8px;background:#fff;color:#1559a1;font:inherit;cursor:pointer}
+ .signature-cell{min-width:0}
+ .signature-trigger{height:44px;min-height:44px;padding:3px 8px}
+ .signature-trigger img{width:100%;height:100%;max-height:none;object-fit:contain}
+ .signature-trigger img[hidden]{display:none}
+ .signature-trigger:has(img:not([hidden])) span{display:none}
+ .signature-trigger:has(img:not([hidden])){border-style:solid}
+ .signature-thumbnail{max-height:100px;width:100%;object-fit:contain}
+ .signature-pad{position:fixed;inset:0;margin:auto;width:calc(100% - 24px)}
+}
+</style>
+<script>
+(() => {
+    const dialog = document.getElementById('signature-pad');
+    const canvas = document.getElementById('signature-canvas');
+    const context = canvas.getContext('2d');
+    const status = document.getElementById('signature-status');
+    let trigger, field, pointer, changed = false, signed = false, saving = false;
+    let opening = 0;
+    function clearCanvas() {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    function point(event) {
+        const rect = canvas.getBoundingClientRect();
+        return [(event.clientX - rect.left) * canvas.width / rect.width, (event.clientY - rect.top) * canvas.height / rect.height];
+    }
+    document.addEventListener('click', event => {
+        const button = event.target.closest('.signature-trigger');
+        if (!button || dialog.open) return;
+        trigger = button;
+        field = button.closest('.signature-field').querySelector('[name=signature_image]');
+        changed = false;
+        signed = Boolean(field.value);
+        clearCanvas();
+        status.textContent = '';
+        const token = ++opening;
+        if (signed) {
+            const image = new Image();
+            image.onload = () => { if (token === opening && !changed) context.drawImage(image, 0, 0, canvas.width, canvas.height); };
+            image.src = field.value;
+        }
+        dialog.showModal();
+    });
+    canvas.addEventListener('pointerdown', event => {
+        if (saving || !event.isPrimary || event.button !== 0) return;
+        pointer = event.pointerId;
+        canvas.setPointerCapture(pointer);
+        const [x, y] = point(event);
+        context.strokeStyle = '#102a43';
+        context.fillStyle = '#102a43';
+        context.lineWidth = 4;
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
+        context.beginPath();
+        context.arc(x, y, 2, 0, 2 * Math.PI);
+        context.fill();
+        context.beginPath();
+        context.moveTo(x, y);
+        changed = signed = true;
+    });
+    canvas.addEventListener('pointermove', event => {
+        if (pointer !== event.pointerId) return;
+        const [x, y] = point(event);
+        context.lineTo(x, y);
+        context.stroke();
+        context.beginPath();
+        context.moveTo(x, y);
+    });
+    function endStroke(event) { if (pointer === event.pointerId) pointer = null; }
+    canvas.addEventListener('pointerup', endStroke);
+    canvas.addEventListener('pointercancel', endStroke);
+    document.getElementById('signature-clear').addEventListener('click', () => {
+        if (saving) return;
+        clearCanvas();
+        signed = false;
+        changed = true;
+    });
+    async function finish() {
+        if (saving) return;
+        if (!changed) { dialog.close(); return; }
+        const value = signed ? canvas.toDataURL('image/png') : '';
+        const concert = trigger.dataset.signatureConcert;
+        let persisted = false;
+        if (concert) {
+            saving = true;
+            status.textContent = 'Saving…';
+            try {
+                const response = await fetch(field.form.getAttribute('action'), { method: 'POST', body: new URLSearchParams({ kind: 'signature', edit_id: concert, signature_image: value }) });
+                if (!response.ok || !(await response.json()).saved) throw new Error();
+                const initial = new URLSearchParams(entryInitial.get(field.form));
+                initial.set('signature_image', value);
+                entryInitial.set(field.form, initial.toString());
+                persisted = true;
+            } catch (_) {
+                // Keep the signature in the row for its normal Save action.
+                persisted = false;
+            } finally { saving = false; }
+        }
+        field.value = value;
+        if (persisted) field.defaultValue = value;
+        const image = trigger.querySelector('img');
+        image.hidden = !value;
+        if (value) image.src = value; else image.removeAttribute('src');
+        trigger.querySelector('span').textContent = concert && !persisted ? 'Save pending' : value ? 'Signed' : 'Sign';
+        if (concert) refreshEntryRow(field.form);
+        dialog.close();
+    }
+    document.getElementById('signature-close').addEventListener('click', finish);
+    dialog.addEventListener('cancel', event => { event.preventDefault(); finish(); });
+    dialog.addEventListener('click', event => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) finish();
+    });
+})();
+</script>

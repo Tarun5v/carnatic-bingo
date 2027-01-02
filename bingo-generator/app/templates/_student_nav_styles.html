@@ -9,3 +9,10 @@
         }
         .student-nav a[aria-current] { color: #1559a1; border-bottom-color: #1559a1; }
         .student-nav a:hover { background: #eef4fb; }
+
+        @media screen and (max-width: 760px) {
+            .student-header { padding: 4px 0 8px; }
+            .student-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-bottom: 14px; }
+            .student-nav a { min-height: 44px; text-align: center; padding: 10px 6px; font-size: 14px; }
+            .student-header a { padding: 8px 0; }
+        }

@@ -1,6 +1,6 @@
 {# 5x5 board, A1..E5 with C3 as the free space. Expects: sheet, clues_by_position, marked. #}
 {% set can_click = interactive|default(false) %}
-<div class="grid-display" data-sheet-id="{{ sheet.sheet_id }}"{% if inspect_clues|default(false) %} data-inspect-clues{% endif %}>
+<div class="grid-display" data-sheet-id="{{ sheet.sheet_id }}"{% if inspect_clues|default(false) or student_inspect_clues|default(false) %} data-inspect-clues{% endif %}>
     <div class="grid-wrapper">
         <div class="cell corner"></div>
         {% for col in ['1', '2', '3', '4', '5'] %}

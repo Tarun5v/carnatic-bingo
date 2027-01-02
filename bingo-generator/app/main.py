@@ -11,6 +11,8 @@ Access model
 
 from __future__ import annotations
 
+import base64
+import binascii
 import csv
 import io
 import json
@@ -2028,6 +2030,24 @@ async def save_concert_entry(identifier: str, request: Request, db: Session = De
         if len(value) > 500 or (required and not value):
             raise ValueError("Fill in required fields and keep each entry under 500 characters.")
         return value
+    def signature_image():
+        value = str(form.get("signature_image", ""))
+        if not value:
+            return ""
+        prefix = "data:image/png;base64,"
+        if not value.startswith(prefix) or len(value) > 180_000:
+            raise ValueError("Invalid signature image.")
+        from PIL import Image
+        try:
+            content = base64.b64decode(value[len(prefix):], validate=True)
+            with Image.open(io.BytesIO(content)) as image:
+                if image.format != "PNG" or not (1 <= image.width <= 1000 and 1 <= image.height <= 1000):
+                    raise ValueError("Invalid signature image.")
+                image.verify()
+        except (binascii.Error, OSError, ValueError, Image.DecompressionBombError):
+            raise ValueError("Invalid signature image.")
+        return value
+
     removed_cell = None
     next_concert_number = log.get("next_concert_number", max(
         (int(item["id"][1:]) for item in concerts), default=0) + 1)
@@ -2049,9 +2069,17 @@ async def save_concert_entry(identifier: str, request: Request, db: Session = De
                 removed_cell = edit_id
             else:
                 raise ValueError("Choose a concert or tracking entry.")
+        elif form.get("kind") == "signature":
+            edit_id = field("edit_id", True)
+            index = next((i for i, item in enumerate(concerts) if item["id"] == edit_id), None)
+            if index is None:
+                raise ValueError("Concert not found. Refresh the page.")
+            concerts[index] = {**concerts[index], "signature_image": signature_image()}
         elif form.get("kind") == "concert":
             values = {key: field(key, key in {"date", "artist"}) for key in
                       ("date", "artist", "accompanists", "venue", "location", "signature")}
+            if "signature_image" in form:
+                values["signature_image"] = signature_image()
             from datetime import date
             date.fromisoformat(values["date"])
             edit_id = field("edit_id")
@@ -2059,7 +2087,7 @@ async def save_concert_entry(identifier: str, request: Request, db: Session = De
                 index = next((i for i, item in enumerate(concerts) if item["id"] == edit_id), None)
                 if index is None:
                     raise ValueError("Concert not found. Refresh the page.")
-                concerts[index] = {"id": edit_id, **values}
+                concerts[index] = {**concerts[index], **values}
             else:
                 concerts.append({"id": f"C{next_concert_number}", **values})
                 next_concert_number += 1
@@ -2101,6 +2129,8 @@ async def save_concert_entry(identifier: str, request: Request, db: Session = De
         db.rollback()
         return error_page(request, "The sheet changed. Refresh and try again.", 409, user=user)
     db.commit()
+    if form.get("kind") == "signature":
+        return JSONResponse({"saved": True})
     return RedirectResponse(f"/dashboard/sheet/{sheet.sheet_id}", status_code=303)
 
 
