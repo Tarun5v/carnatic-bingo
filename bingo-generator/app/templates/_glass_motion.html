@@ -1,0 +1,136 @@
+<script>
+(() => {
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    document.querySelectorAll('.student-nav, nav, .tabs').forEach(group => {
+        const links = [...group.querySelectorAll(':scope > a')];
+        const active = links.find(link => link.hasAttribute('aria-current'));
+        if (!active || links.length < 2) return;
+        const navName = group.matches('.tabs') ? 'questions' : group.matches('.student-nav') ? 'student' : 'admin';
+        const nativeNavigation = !reducedMotion.matches && 'onpageswap' in window && CSS.supports('view-transition-name', 'glass-selection');
+        const key = 'glass-nav:' + links.map(link => new URL(link.href).pathname + new URL(link.href).search).join('|');
+        const indicator = document.createElement('span');
+        indicator.className = 'glass-indicator no-animation';
+        indicator.setAttribute('aria-hidden', 'true');
+        group.prepend(indicator);
+        if (nativeNavigation) {
+            indicator.style.viewTransitionName = 'glass-' + navName + '-selection';
+            links.forEach((link, index) => {
+                link.style.viewTransitionName = 'glass-' + navName + '-label-' + index;
+            });
+        }
+        group.classList.add('glass-ready');
+        function position(link) {
+            const bounds = group.getBoundingClientRect();
+            const target = link.getBoundingClientRect();
+            indicator.style.width = target.width + 'px';
+            indicator.style.height = target.height + 'px';
+            indicator.style.transform = 'translate3d(' + (target.left - bounds.left - group.clientLeft) + 'px,' + (target.top - bounds.top - group.clientTop) + 'px,0)';
+        }
+        let previous;
+        try {
+            previous = sessionStorage.getItem(key);
+            sessionStorage.setItem(key, active.href);
+        } catch (_) {}
+        const previousLink = links.find(link => link.href === previous);
+        position(!nativeNavigation && !reducedMotion.matches && previousLink ? previousLink : active);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            indicator.classList.remove('no-animation');
+            position(active);
+        }));
+        window.addEventListener('resize', () => position(active), { passive: true });
+        let drag = null;
+        let suppressClick = false;
+        let navigationTimer;
+        function navigateTo(link, dragged = false) {
+            clearTimeout(navigationTimer);
+            links.forEach(item => item.classList.toggle('glass-target', item === link));
+            group.classList.add('glass-switching');
+            if (!nativeNavigation || dragged || link === active) position(link);
+            if (link === active) {
+                group.classList.remove('glass-switching');
+                links.forEach(item => item.classList.remove('glass-target'));
+                return;
+            }
+            const navigate = () => {
+                try { sessionStorage.setItem(key, link.href); } catch (_) {}
+                window.location.assign(link.href);
+            };
+            if (reducedMotion.matches || (nativeNavigation && !dragged)) navigate();
+            else navigationTimer = setTimeout(navigate, 460);
+        }
+        window.addEventListener('pageshow', event => {
+            if (!event.persisted) return;
+            clearTimeout(navigationTimer);
+            group.classList.remove('glass-switching');
+            links.forEach(item => item.classList.remove('glass-target'));
+            position(active);
+        });
+        function nearestLink(center) {
+            return links.reduce((best, link) => {
+                const rect = link.getBoundingClientRect();
+                const bestRect = best.getBoundingClientRect();
+                return Math.abs(rect.left + rect.width / 2 - center) < Math.abs(bestRect.left + bestRect.width / 2 - center) ? link : best;
+            }, active);
+        }
+        group.addEventListener('pointerdown', () => { suppressClick = false; }, true);
+        active.addEventListener('pointerdown', event => {
+            if (!event.isPrimary || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            suppressClick = false;
+            const rect = active.getBoundingClientRect();
+            drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, center: rect.left + rect.width / 2, started: false, target: active };
+        });
+        group.addEventListener('pointermove', event => {
+            if (!drag || drag.pointer !== event.pointerId) return;
+            const dx = event.clientX - drag.x;
+            const dy = event.clientY - drag.y;
+            if (!drag.started) {
+                if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) { drag = null; return; }
+                if (Math.abs(dx) < 5) return;
+                drag.started = true;
+                active.setPointerCapture(event.pointerId);
+                indicator.classList.add('no-animation', 'glass-dragging');
+                group.classList.add('glass-dragging');
+            }
+            if (event.cancelable) event.preventDefault();
+            const first = links[0].getBoundingClientRect();
+            const last = links[links.length - 1].getBoundingClientRect();
+            const min = first.left + first.width / 2;
+            const max = last.left + last.width / 2;
+            const center = Math.max(min, Math.min(max, drag.center + dx));
+            drag.target = nearestLink(center);
+            const targetRect = drag.target.getBoundingClientRect();
+            const bounds = group.getBoundingClientRect();
+            indicator.style.width = targetRect.width + 'px';
+            indicator.style.height = targetRect.height + 'px';
+            indicator.style.transform = 'translate(' + (center - targetRect.width / 2 - bounds.left - group.clientLeft) + 'px,' + (targetRect.top - bounds.top - group.clientTop) + 'px)';
+        });
+        function finishDrag(event, cancelled) {
+            if (!drag || drag.pointer !== event.pointerId) return;
+            const { started, target } = drag;
+            drag = null;
+            if (!started) return;
+            suppressClick = true;
+            indicator.classList.remove('no-animation', 'glass-dragging');
+            group.classList.remove('glass-dragging');
+            position(cancelled ? active : target);
+            if (!cancelled && target !== active) navigateTo(target, true);
+        }
+        group.addEventListener('pointerup', event => finishDrag(event, false));
+        group.addEventListener('pointercancel', event => finishDrag(event, true));
+        group.addEventListener('dragstart', event => event.preventDefault());
+        group.addEventListener('click', event => {
+            if (suppressClick) {
+                suppressClick = false;
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }, true);
+        links.forEach(link => link.addEventListener('click', event => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === '_blank') return;
+            if (link === active && !group.classList.contains('glass-switching')) return;
+            event.preventDefault();
+            navigateTo(link);
+        }));
+    });
+})();
+</script>

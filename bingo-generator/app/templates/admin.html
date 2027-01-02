@@ -105,7 +105,8 @@
         .generate-dialog h2 { margin: 0 0 8px; font-size: 19px; }
         .generate-dialog .hint { color: #627d98; font-size: 13px; line-height: 1.5; margin: 0 0 20px; }
         .generate-dialog .row-actions { justify-content: flex-end; margin-top: 20px; }
-        #hold-delete-dialog .delete-confirm { background: #c53030; color: white; border-color: #c53030; }
+        .tool-dialog .delete-confirm { background: #c53030; color: white; border-color: #c53030; }
+        .selection-mode-tools, .student-selection-toolbar, .student-select-box { display: none; }
         @media screen and (max-width: 760px) {
             .search { gap: 8px; padding: 0; border: 0; background: transparent; margin-bottom: 14px; }
             .search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
@@ -126,7 +127,33 @@
             .results-summary label { min-height: 44px; }
             .student-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
             .student-header-actions { gap: 6px; }
-            .student-profile { touch-action: pan-y; user-select: none; -webkit-touch-callout: none; }
+            .student-profile { position: relative; touch-action: pan-y; user-select: none; -webkit-touch-callout: none; overflow: hidden; border-radius: 10px; }
+            .student-profile.profile-swiping { background: #eaf1fa; cursor: grabbing; }
+            .student-profile.profile-swiping::before { content: "Edit"; position: absolute; left: 8px; top: 50%; transform: translateY(-50%); color: #1767c4; font-weight: 700; font-size: 12px; }
+            .student-profile.profile-swiping > * { transform: translateX(var(--profile-x, 0px)); }
+            body.sheet-selection-mode .table-wrap tr[data-sheet-url] { animation: sheet-jiggle 180ms ease-in-out alternate infinite; }
+            body.sheet-selection-mode .table-wrap tr[data-sheet-url]:nth-child(even) { animation-direction: alternate-reverse; }
+            body.sheet-selection-mode .table-wrap tr:has(.download-sheet-checkbox:checked) { outline: 2px solid #1767c4; outline-offset: -2px; background: #edf5fc; }
+            body.sheet-selection-mode .sheet-row-actions { opacity: .55; pointer-events: none; }
+            body.sheet-selection-mode .bulk-download { position: sticky; top: 0; z-index: 6; }
+            body.sheet-selection-mode .bulk-download .bulk-row > :not(#download-count):not(.selection-mode-tools) { display: none; }
+            body.sheet-selection-mode .selection-mode-tools { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+            body.sheet-selection-mode .selection-mode-tools .btn { min-height: 40px; padding: 6px 10px; }
+            body.sheet-selection-mode .selection-mode-tools .delete-confirm { color: #fff; background: #c53030; border-color: #c53030; }
+            body.sheet-selection-mode .selection-mode-tools .delete-confirm:disabled { opacity: .45; }
+            body.student-selection-mode .student-selection-toolbar:not([hidden]) { display:flex; position:sticky; top:0; z-index:7; align-items:center; flex-wrap:wrap; gap:6px; padding:10px; margin-bottom:10px; }
+            body.student-selection-mode .student-selection-toolbar .btn { min-height:40px; padding:6px 10px; }
+            body.student-selection-mode .student-selection-toolbar .delete-confirm { background:#c53030; border-color:#c53030; color:white; }
+            body.student-selection-mode .student-select-box { display:block; }
+            body.student-selection-mode .student-card { animation:sheet-jiggle 180ms ease-in-out alternate infinite; cursor:pointer; }
+            body.student-selection-mode .student-card:nth-child(even) { animation-direction:alternate-reverse; }
+            body.student-selection-mode .student-card:has(.student-select-box:checked) { outline:2px solid #1767c4; outline-offset:-2px; background:#edf5fc; }
+            body.student-selection-mode .student-card .generate-sheet-form,
+            body.student-selection-mode .student-card .sheet-row-actions,
+            body.student-selection-mode .student-card .download-sheet-checkbox,
+            body.student-selection-mode .student-card .student-options { pointer-events:none; opacity:.55; }
+            @keyframes sheet-jiggle { from { transform: rotate(-.45deg); } to { transform: rotate(.45deg); } }
+            @media (prefers-reduced-motion: reduce) { body.sheet-selection-mode .table-wrap tr[data-sheet-url], body.student-selection-mode .student-card { animation: none; } }
             .student-edit-details { display: none; }
             .mobile-profile-edit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
             .mobile-profile-edit:focus-visible { position: static; width: auto; height: auto; clip-path: none; }
@@ -173,7 +200,8 @@
             .sheet-row-actions .icon-action { width: 40px; height: 40px; margin: 0; }
             td.links .sheet-row-actions > a:not(.icon-action) { display: flex; justify-content: center; align-items: center; min-height: 40px; padding: 6px 3px; }
             .sheet-actions select { min-width: 0; width: 100%; }
-            .student-options summary { padding: 10px 0; min-height: 44px; }
+            .student-options { display: none; }
+            .student-header, .student-card { touch-action: pan-y; }
             input[type=checkbox] { width: 20px; height: 20px; }
             .bulk-row { gap: 6px; }
             .bulk-row .btn { padding-inline: 10px; }
@@ -209,8 +237,8 @@
         </div>
         {% endif %}
 
-        {% if affected and sheet_action in ['assign', 'archive', 'restore'] %}
-        <div class="notice" role="status">{{ {'assign': 'Assigned', 'archive': 'Archived', 'restore': 'Restored'}[sheet_action] }} {{ affected }} bingo sheet{{ '' if affected == 1 else 's' }}.</div>
+        {% if affected and sheet_action in ['assign', 'archive', 'restore', 'delete'] %}
+        <div class="notice" role="status">{{ {'assign': 'Assigned', 'archive': 'Archived', 'restore': 'Restored', 'delete': 'Deleted'}[sheet_action] }} {{ affected }} bingo sheet{{ '' if affected == 1 else 's' }}.</div>
         {% endif %}
         <form class="search panel" id="admin-search" method="get" action="/admin" role="search">
             <div class="search-row">
@@ -443,6 +471,11 @@
         <form id="bulk-download-form" class="bulk-download panel" hidden method="post" action="/admin/sheets/download">
             <div class="bulk-row">
                 <span id="download-count" role="status" aria-live="polite">0 selected</span>
+                <div class="selection-mode-tools">
+                    <button type="button" class="btn subtle" id="select-all-mode">Select all</button>
+                    <button type="button" class="btn delete-confirm" id="delete-selected-mode">Delete</button>
+                    <button type="button" class="btn subtle" id="exit-selection-mode">Done</button>
+                </div>
                 <button type="button" class="btn subtle" id="clear-sheet-selection">Clear selection</button>
                 <details class="download-dropdown" id="bulk-download-menu" inert>
                     <summary class="btn secondary" id="download-selected" aria-disabled="true">Download selected</summary>
@@ -463,6 +496,12 @@
                 </details>
             </div>
         </form>
+        <div class="panel student-selection-toolbar" id="student-selection-toolbar" hidden>
+            <span id="student-selection-count" role="status">0 selected</span>
+            <button type="button" class="btn subtle" id="select-all-students-mode">Select all</button>
+            <button type="button" class="btn delete-confirm" id="delete-selected-students-mode">Delete</button>
+            <button type="button" class="btn subtle" id="exit-student-selection-mode">Done</button>
+        </div>
         <div id="sheet-results">
             <section aria-labelledby="students-heading">
                 <h2 id="students-heading">Students</h2>
@@ -470,9 +509,9 @@
                     {% for account in accounts %}
                     {% set board_count = board_counts.get(account.email, 0) %}
                     {% set student_sheets = sheets_by_student[account.email] %}
-                    <article class="panel">
+                    <article class="panel student-card">
                         <div class="student-header">
-                            <div class="student-profile" data-student-edit="{{ account.id }}">
+                            <div class="student-profile" data-student-edit="{{ account.id }}" data-student-email="{{ account.email }}" data-student-name="{{ account.student_name or account.email }}">
                                 <h3>{{ account.student_name or account.email }}</h3>
                                 {% if account.student_name %}<div class="hint">{{ account.email }}</div>{% endif %}
                                 <div class="hint">Teacher: {{ account.teacher_name or 'Unassigned' }}</div>
@@ -481,6 +520,7 @@
                                 {% endif %}
                             </div>
                             <div class="student-header-actions">
+                            <input class="student-select-box" type="checkbox" value="{{ account.email }}" aria-label="Select student {{ account.student_name or account.email }}">
                             <button type="button" class="mobile-only mobile-profile-edit btn subtle" data-profile-edit="{{ account.id }}">Edit student</button>
                             <form class="generate-sheet-form" data-student-name="{{ account.student_name or account.email }}" method="post" action="/admin/sheets">
                                 <input type="hidden" name="student_email" value="{{ account.email }}">
@@ -557,13 +597,22 @@
             {% endif %}
         </div>
     <dialog class="tool-dialog" id="hold-delete-dialog" aria-labelledby="hold-delete-title">
-        <h2 id="hold-delete-title">Delete bingo sheet?</h2>
+        <h2 id="hold-delete-title">Delete bingo sheets?</h2>
         <p class="hint" id="hold-delete-description"></p>
-        <form method="post" id="hold-delete-form">
+        <form method="post" id="hold-delete-form" action="/admin/sheets/manage"><input type="hidden" name="action" value="delete"><div id="hold-delete-ids"></div>
             <div class="row-actions">
                 <button type="button" class="btn subtle" data-close-tool autofocus>Cancel</button>
-                <button type="submit" class="btn delete-confirm">Delete sheet</button>
+                <button type="submit" class="btn delete-confirm">Delete</button>
             </div>
+        </form>
+    </dialog>
+    <dialog class="tool-dialog" id="remove-student-dialog" aria-labelledby="remove-student-title">
+        <h2 id="remove-student-title">Remove students?</h2>
+        <p class="hint" id="remove-student-description"></p>
+        <form method="post" action="/admin/students/remove">
+            <div id="remove-student-emails"></div>
+            <label class="delete-opt"><input type="checkbox" name="delete_sheets" value="1"> Also delete their bingo sheets</label>
+            <div class="row-actions"><button type="button" class="btn subtle" data-close-tool autofocus>Cancel</button><button type="submit" class="btn delete-confirm">Remove student</button></div>
         </form>
     </dialog>
     <div id="sheet-download-menu" class="sheet-download-popover" popover aria-label="Download format">
@@ -657,7 +706,8 @@
             const hasArchived = selected.some(box => box.dataset.archived === 'yes');
             const assignment = document.getElementById('bulk-assignment');
             document.getElementById('select-visible-control').hidden = boxes.length < 2;
-            bulkDownloadForm.hidden = count === 0;
+            bulkDownloadForm.hidden = count === 0 && !document.body.classList.contains("sheet-selection-mode");
+            document.getElementById("delete-selected-mode").disabled = count === 0 || count > 100;
             document.getElementById('download-count').textContent =
                 count > 100 ? count + ' selected · select up to 100' : count + ' selected';
             const unavailable = count === 0 || count > 100;
@@ -709,15 +759,95 @@
         const cardMobile = matchMedia('(max-width: 760px)');
         let holdTimer, heldCard, holdOrigin, suppressedCard, swipeCard, swipeDistance = 0;
         const holdDialog = document.getElementById('hold-delete-dialog');
-        function showDeleteCard(card) {
-            const deleteForm = card.querySelector('.row-delete');
-            if (!deleteForm || holdDialog.open) return;
+        function selectionMode() { return document.body.classList.contains('sheet-selection-mode'); }
+        function startSheetSelection(card) {
+            if (studentSelectionMode()) return;
             suppressedCard = card;
-            document.getElementById('hold-delete-form').action = deleteForm.action;
-            document.getElementById('hold-delete-description').textContent = card.querySelector('.sid').textContent.trim() + ' and its saved progress will be permanently deleted.';
-            holdDialog.showModal();
+            document.body.classList.add('sheet-selection-mode');
+            card.querySelector('.download-sheet-checkbox').checked = true;
+            updateDownloadSelection();
         }
-        let profileTimer, heldProfile, profileOrigin;
+        function exitSheetSelection() {
+            document.body.classList.remove('sheet-selection-mode');
+            document.querySelectorAll('.download-sheet-checkbox:checked').forEach(box => { box.checked = false; });
+            updateDownloadSelection();
+        }
+        document.getElementById('exit-selection-mode').addEventListener('click', exitSheetSelection);
+        document.getElementById('select-all-mode').addEventListener('click', () => {
+            document.querySelectorAll('.download-sheet-checkbox').forEach(box => { box.checked = true; });
+            updateDownloadSelection();
+        });
+        document.getElementById('delete-selected-mode').addEventListener('click', () => {
+            const selected = [...document.querySelectorAll('.download-sheet-checkbox:checked')];
+            if (!selected.length || selected.length > 100) return;
+            const ids = document.getElementById('hold-delete-ids');
+            ids.replaceChildren(...selected.map(box => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'sheet_ids';
+                input.value = box.value;
+                return input;
+            }));
+            document.getElementById('hold-delete-description').textContent = selected.length + ' selected sheet' + (selected.length === 1 ? '' : 's') + ' and saved progress will be permanently deleted.';
+            holdDialog.showModal();
+        });
+        cardMobile.addEventListener('change', event => { if (!event.matches && selectionMode()) exitSheetSelection(); });
+        let profileTimer, heldProfile, profileOrigin, profileSwipe, profileDistance = 0;
+        let suppressedStudent = null;
+        function studentSelectionMode() { return document.body.classList.contains('student-selection-mode'); }
+        function updateStudentSelection() {
+            const selected = [...document.querySelectorAll('.student-select-box:checked')];
+            document.getElementById('student-selection-count').textContent = selected.length + ' selected';
+            document.getElementById('delete-selected-students-mode').disabled = !selected.length || selected.length > 100;
+        }
+        function startStudentSelection(profile) {
+            if (selectionMode()) exitSheetSelection();
+            const card = profile.closest('.student-card');
+            suppressedStudent = card;
+            document.body.classList.add('student-selection-mode');
+            document.getElementById('student-selection-toolbar').hidden = false;
+            card.querySelector('.student-select-box').checked = true;
+            updateStudentSelection();
+        }
+        function exitStudentSelection() {
+            document.body.classList.remove('student-selection-mode');
+            document.getElementById('student-selection-toolbar').hidden = true;
+            document.querySelectorAll('.student-select-box:checked').forEach(box => { box.checked = false; });
+            updateStudentSelection();
+        }
+        document.getElementById('exit-student-selection-mode').addEventListener('click', exitStudentSelection);
+        document.getElementById('select-all-students-mode').addEventListener('click', () => {
+            document.querySelectorAll('.student-select-box').forEach(box => { box.checked = true; });
+            updateStudentSelection();
+        });
+        document.addEventListener('change', event => {
+            if (event.target.matches('.student-select-box')) updateStudentSelection();
+        });
+        document.getElementById('delete-selected-students-mode').addEventListener('click', () => {
+            const selected = [...document.querySelectorAll('.student-select-box:checked')];
+            if (!selected.length || selected.length > 100) return;
+            const dialog = document.getElementById('remove-student-dialog');
+            if (dialog.open) return;
+            document.getElementById('remove-student-emails').replaceChildren(...selected.map(box => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'email';
+                input.value = box.value;
+                return input;
+            }));
+            document.getElementById('remove-student-description').textContent = selected.length + ' selected student' + (selected.length === 1 ? ' will' : 's will') + ' be removed.';
+            dialog.querySelector('[name=delete_sheets]').checked = false;
+            dialog.showModal();
+        });
+        cardMobile.addEventListener('change', event => { if (!event.matches && studentSelectionMode()) exitStudentSelection(); });
+        function resetProfileSwipe() {
+            if (profileSwipe) {
+                profileSwipe.classList.remove('profile-swiping');
+                profileSwipe.style.removeProperty('--profile-x');
+            }
+            profileSwipe = null;
+            profileDistance = 0;
+        }
         function openStudentEditor(profile) {
             const id = profile.dataset.studentEdit;
             const details = document.getElementById('student-edit-details-' + id);
@@ -749,33 +879,55 @@
             cancelHold();
             resetSwipe();
             cancelProfileHold();
+            resetProfileSwipe();
             suppressedCard = null;
-            const profile = event.target.closest('.student-profile');
+            suppressedStudent = null;
+            if (studentSelectionMode()) return;
+            const studentCard = event.target.closest('.student-card');
+            const profile = studentCard && !event.target.closest('[data-sheet-url]') && !ignoreCardTarget(event.target)
+                ? studentCard.querySelector('.student-profile') : null;
             if (cardMobile.matches && event.isPrimary && event.button === 0 && profile) {
                 heldProfile = profile;
+                profileSwipe = profile;
                 profileOrigin = { x: event.clientX, y: event.clientY };
                 profileTimer = setTimeout(() => {
                     const target = heldProfile;
                     cancelProfileHold();
-                    if (target) openStudentEditor(target);
+                    resetProfileSwipe();
+                    if (target) startStudentSelection(target);
                 }, 650);
                 return;
             }
             const card = event.target.closest('[data-sheet-url]');
             if (!cardMobile.matches || !event.isPrimary || event.button !== 0 || !card || ignoreCardTarget(event.target)) return;
             heldCard = card;
-            if (event.clientX > 22 && event.clientX < innerWidth - 22) swipeCard = card;
+            if (!selectionMode() && event.clientX > 22 && event.clientX < innerWidth - 22) swipeCard = card;
             holdOrigin = { x: event.clientX, y: event.clientY };
             holdTimer = setTimeout(() => {
                 if (!heldCard) return;
                 const card = heldCard;
                 cancelHold();
                 resetSwipe();
-                showDeleteCard(card);
+                startSheetSelection(card);
             }, 650);
         });
         document.addEventListener('pointermove', event => {
-            if (heldProfile && Math.hypot(event.clientX - profileOrigin.x, event.clientY - profileOrigin.y) > 10) cancelProfileHold();
+            if (heldProfile || profileSwipe) {
+                const dx = event.clientX - profileOrigin.x;
+                const dy = event.clientY - profileOrigin.y;
+                if (Math.hypot(dx, dy) > 10) cancelProfileHold();
+                if (profileSwipe && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) resetProfileSwipe();
+                if (profileSwipe && dx > 12 && Math.abs(dx) > Math.abs(dy)) {
+                    if (!profileSwipe.hasPointerCapture(event.pointerId)) profileSwipe.setPointerCapture(event.pointerId);
+                    profileDistance = dx;
+                    profileSwipe.classList.add('profile-swiping');
+                    profileSwipe.style.setProperty('--profile-x', Math.min(dx, 110) + 'px');
+                } else if (profileSwipe && profileDistance) {
+                    profileDistance = 0;
+                    profileSwipe.classList.remove('profile-swiping');
+                    profileSwipe.style.removeProperty('--profile-x');
+                }
+            }
             if (!heldCard && !swipeCard) return;
             const dx = event.clientX - holdOrigin.x;
             const dy = event.clientY - holdOrigin.y;
@@ -796,7 +948,11 @@
             }
         });
         document.addEventListener('pointerup', () => {
+            const profile = profileSwipe;
+            const profileMoved = profileDistance;
             cancelProfileHold();
+            resetProfileSwipe();
+            if (profile && profileMoved >= 55) openStudentEditor(profile);
             const card = swipeCard;
             const distance = swipeDistance;
             cancelHold();
@@ -806,15 +962,18 @@
                 if (distance >= 85) card.querySelector('.row-archive').requestSubmit();
             }
         });
-        function cancelGesture() { cancelHold(); resetSwipe(); cancelProfileHold(); }
+        function cancelGesture() { cancelHold(); resetSwipe(); cancelProfileHold(); resetProfileSwipe(); }
         document.addEventListener('pointercancel', cancelGesture);
         document.addEventListener('scroll', cancelGesture, true);
         document.addEventListener('contextmenu', event => {
-            const profile = event.target.closest('.student-profile');
+            const studentCard = event.target.closest('.student-card');
+            const profile = studentCard && !event.target.closest('[data-sheet-url]') && !ignoreCardTarget(event.target)
+                ? studentCard.querySelector('.student-profile') : null;
             if (cardMobile.matches && profile) {
                 event.preventDefault();
-                cancelProfileHold();
-                openStudentEditor(profile);
+                if (profileDistance) return;
+                cancelGesture();
+                startStudentSelection(profile);
                 return;
             }
             const card = event.target.closest('[data-sheet-url]');
@@ -822,13 +981,29 @@
                 event.preventDefault();
                 if (swipeDistance) return;
                 cancelGesture();
-                showDeleteCard(card);
+                startSheetSelection(card);
             }
         });
         document.addEventListener('click', event => {
+            const student = event.target.closest('.student-card');
+            if (student && studentSelectionMode() && !event.target.closest('.student-select-box')) {
+                event.preventDefault();
+                if (suppressedStudent === student) { suppressedStudent = null; return; }
+                const box = student.querySelector('.student-select-box');
+                box.checked = !box.checked;
+                updateStudentSelection();
+                return;
+            }
             const row = event.target.closest('[data-sheet-url]');
             if (row && suppressedCard === row && !ignoreCardTarget(event.target)) {
                 suppressedCard = null;
+                return;
+            }
+            if (row && cardMobile.matches && selectionMode() && !event.target.closest('.download-sheet-checkbox')) {
+                event.preventDefault();
+                const box = row.querySelector('.download-sheet-checkbox');
+                box.checked = !box.checked;
+                updateDownloadSelection();
                 return;
             }
             if (row && cardMobile.matches && !ignoreCardTarget(event.target)) {
@@ -900,6 +1075,7 @@
                 if (!sheets || !resultSummary) throw new Error('Search unavailable');
                 document.getElementById(sheets.id).replaceWith(sheets);
                 updateDownloadSelection();
+                updateStudentSelection();
                 summary.textContent = resultSummary.textContent;
                 history.replaceState(null, '', url);
             } catch (error) {
