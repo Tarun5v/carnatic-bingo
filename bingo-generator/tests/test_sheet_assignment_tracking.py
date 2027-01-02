@@ -167,3 +167,40 @@ def test_deleting_last_sheet_preserves_existing_student(bank):
         assert account.registered_student
         assert db.query(BingoSheet).filter_by(assigned_email=account.email).count() == 0
         assert auth.account_is_authorized(db, account.email)
+
+def test_bulk_delete_preserves_students_and_removes_only_selected_sheets(bank):
+    client, sessions = bank
+    make_sheet(sessions)
+    add_unassigned_sheet(sessions, "CB-REMOVE")
+    add_unassigned_sheet(sessions, "CB-KEEP")
+    with sessions() as db:
+        account = db.query(User).filter_by(email="student@example.com").one()
+        account.registered_student = False
+        db.commit()
+    response = client.post("/admin/sheets/manage", data={
+        "action": "delete", "sheet_ids": ["CB-EVALUATE", "CB-REMOVE"]
+    })
+    assert response.status_code == 200
+    assert "Deleted 2 bingo sheets." in response.text
+    with sessions() as db:
+        assert [sheet.sheet_id for sheet in db.query(BingoSheet).all()] == ["CB-KEEP"]
+        assert db.query(User).filter_by(email="student@example.com").one().registered_student
+
+
+def test_bulk_remove_students_preserves_other_accounts_and_detaches_sheets(bank):
+    client, sessions = bank
+    make_sheet(sessions)
+    assert client.post("/admin/students", data={"email": "second@example.com", "student_name": "Second Student"}).status_code == 200
+    add_unassigned_sheet(sessions, "CB-SECOND", "second@example.com")
+    rejected = client.post("/admin/students/remove", data={"email": ["student@example.com", "admin@example.com"]})
+    assert rejected.status_code == 403
+    with sessions() as db:
+        assert db.query(User).filter_by(email="student@example.com").one()
+
+    response = client.post("/admin/students/remove", data={"email": ["student@example.com", "second@example.com"]})
+    assert response.status_code == 200
+    assert "2 students" in response.text
+    with sessions() as db:
+        assert db.query(User).filter(User.email.in_(["student@example.com", "second@example.com"])).count() == 0
+        assert db.query(User).filter_by(email="admin@example.com").one()
+        assert db.query(BingoSheet).filter(BingoSheet.assigned_email.is_(None)).count() == 2

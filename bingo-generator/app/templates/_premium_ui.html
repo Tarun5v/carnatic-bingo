@@ -1,0 +1,350 @@
+{# Shared screen-only visual language. Keep print output and layout rules intact. #}
+@media screen {
+    :root {
+        --ui-bg: #f4f5f7;
+        --ui-surface: #fff;
+        --ui-ink: #172536;
+        --ui-muted: #596578;
+        --ui-accent: #1767c4;
+        --ui-border: #e1e5eb;
+        --ui-card-radius: 22px;
+        --ui-button-radius: 11px;
+        --ui-field-radius: 10px;
+        --ui-tile-radius: 10px;
+        --ui-shadow: 0 1px 2px #152c4709, 0 8px 24px #152c4708;
+    }
+    html { color-scheme: light; }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        background: radial-gradient(ellipse at 18% 0%, #dfeaf8 0%, transparent 38%), radial-gradient(ellipse at 98% 8%, #e8e5f4 0%, transparent 35%), var(--ui-bg);
+        color: var(--ui-ink);
+        -webkit-font-smoothing: antialiased;
+    }
+    body:has(.google-btn) {
+        background: radial-gradient(ellipse at 25% 15%, #315476 0%, #203e5b 38%, #132b43 100%);
+    }
+    h1, h2, h3 { letter-spacing: -.025em; }
+    h1 { font-weight: 730; line-height: 1.16; }
+    h2, h3 { font-weight: 660; line-height: 1.3; }
+    body :is(.student-header, main > header) { min-height: 42px; }
+    body :is(.student-nav, nav, .tabs) {
+        gap: 4px;
+        padding: 4px;
+        background: #e9ecf0;
+        border: 1px solid #e2e6eb;
+        border-radius: 14px;
+    }
+    body :is(.student-nav, nav, .tabs) > a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 8px 14px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        box-shadow: none;
+        color: #596578;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    body :is(.student-nav, nav, .tabs) > a[aria-current] {
+        background: white;
+        color: #1759a0;
+        box-shadow: 0 1px 4px #1e324518;
+    }
+    body :is(.student-nav, nav, .tabs) > a:hover { color: #1759a0; }
+    body .student-brand { font-size: 17px; letter-spacing: -.035em; }
+    body .heading { margin-bottom: 18px; }
+    body .results-summary { color: #596578; font-size: 12px; }
+    body .search-row > input[type=search],
+    body .filters .search input[type=search] {
+        background: #f7f8fa;
+        border-color: #e0e4ea;
+    }
+    body :is(.field label, .concert-fields label, legend) {
+        color: #596578;
+        font-weight: 650;
+        letter-spacing: .015em;
+    }
+    body .question-row { border-top-color: #e9ecf0; }
+    body .question-text h3 { color: var(--ui-ink); }
+    body .badge { background: #edf0f4; color: #536173; }
+    body :is(.table-wrap, .concert-table-wrap) thead th {
+        background: #f5f6f8;
+        color: #566477;
+        border-bottom-color: #e5e9ef;
+    }
+    body .table-wrap tbody td { border-bottom-color: #eef0f3; }
+    body .concert-table tbody td { border-bottom-color: #eef0f3; }
+    body .concert-table .entry-id { background: #eaf1fa; color: #1759a0; }
+    body .progress-meter progress, body .student-progress-mobile progress, body .assignment-progress progress { accent-color: var(--ui-accent); }
+    body .grid-wrapper .cell.clue { background: #eaf2fb; border-color: #c5d6e9; }
+    body .grid-wrapper .cell.clue.marked { background: #d8eddf; border-color: #90bb9e; }
+    body .grid-wrapper .cell.free-space { background: #f9e28b; border-color: #dcc66d; }
+    body .grid-wrapper .cell.free-space.unlocked { background: #d8eddf; border-color: #90bb9e; }
+    body .mc-question { background: #f0f6f2; border-color: #dce8df; }
+    body .option-btn.correct { background: #d8eddf; border-color: #a7c8af; }
+    body .admin-clue-reader { background: #eaf2fb; border-color: #c5d6e9; }
+    body .admin-clue-reader.marked { background: #d8eddf; border-color: #90bb9e; }
+    body:has(.google-btn) .card { padding: 36px 30px; box-shadow: 0 18px 60px #112b443d; }
+    body:has(.google-btn) .mark { background: #e9f1fb; border-radius: 18px; }
+    body:has(.google-btn) h1 { font-size: 26px; }
+    body .student-entry-dialog #song-entry-clue { background: #eaf2fb; border-color: #c5d6e9; }
+    body :is(.hint, .intro, .note, .board-sub, .protected, .updated-cell, .progress-caption) {
+        color: var(--ui-muted);
+    }
+    body :is(.card, .panel, .assignment, .sheet-info, .board-card, .concert-log, .selection-tools) {
+        border-radius: var(--ui-card-radius);
+        border-color: var(--ui-border);
+        box-shadow: var(--ui-shadow);
+    }
+    body :is(.tool-dialog, .generate-dialog, .admin-clue-reader, .signature-pad, .student-entry-dialog, .sheet-download-popover, .schedule-popover) {
+        border-radius: var(--ui-card-radius);
+        border-color: var(--ui-border);
+        box-shadow: 0 14px 48px #132b4326;
+    }
+    body :is(.mobile-filter-sheet, .student-entry-dialog) {
+        border-radius: var(--ui-card-radius) var(--ui-card-radius) 0 0;
+    }
+    body :is(.table-wrap, .concert-table-wrap, .tile-card, .concert-add-form, .option, .download-dropdown-menu, .mc-question, .notice, .setup, .error) {
+        border-radius: 14px;
+    }
+    body :is(.btn, .google-btn, .download-btn, .submit, .submit-btn, .concert-button, .concert-cancel, .concert-row-save, .concert-row-delete, .entry-undo, .sheet-preview-button, .student-tile-action, .signature-trigger, .icon-action) {
+        border-radius: var(--ui-button-radius);
+        font-weight: 600;
+        transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    body :is(.btn, .submit-btn, .submit, .concert-button, .student-tile-action):not(.secondary):not(.subtle):not(.danger):not(.delete-confirm) {
+        background: var(--ui-accent);
+        border-color: var(--ui-accent);
+        color: #fff;
+    }
+    body .sheet-row-actions .icon-action,
+    body .student-header-actions .btn,
+    body .sheet-preview-actions .btn,
+    body .selection-tools .btn,
+    body .download-dropdown > summary,
+    body .schedule-control > summary {
+        border-radius: var(--ui-button-radius);
+    }
+    body .concert-table input,
+    body .concert-table select,
+    body .filter-fields input,
+    body .filter-fields select,
+    body .sheet-entry input,
+    body .editor textarea,
+    body .editor select {
+        border-radius: var(--ui-field-radius);
+    }
+    body :is(.btn.secondary, .btn.subtle, .concert-cancel, .icon-action, .sheet-preview-button, .google-btn) {
+        border-color: #d0dae6;
+    }
+    body :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select) {
+        border-radius: var(--ui-field-radius);
+        border-color: #cfd9e5;
+        color: var(--ui-ink);
+        background-color: var(--ui-surface);
+    }
+    body :is(input, textarea, select):focus-visible {
+        outline: 2px solid #8bb9ed;
+        outline-offset: 1px;
+    }
+    body :is(button, a, summary):focus-visible {
+        outline: 2px solid #0865c7;
+        outline-offset: 3px;
+    }
+    body :is(.grid-display) {
+        border-radius: 16px;
+        border-color: #cbd7e4;
+    }
+    body .grid-wrapper .cell.clue, body .grid-wrapper .cell.free-space {
+        border-radius: var(--ui-tile-radius);
+        border-color: #c5d6e9;
+    }
+    body .grid-wrapper .cell.clue.marked { border-color: #90bb9e; }
+    body .grid-wrapper .cell.free-space { border-color: #dcc66d; }
+    body .grid-wrapper .cell.free-space.unlocked { border-color: #90bb9e; }
+    body .grid-wrapper .coord-badge { border-radius: 5px; }
+    body :is(.option-btn, .badge, .entry-id) { border-radius: 8px; }
+    body #signature-canvas { border-radius: 14px; }
+    @supports (corner-shape: squircle) {
+        :root { --ui-card-radius: 30px; --ui-button-radius: 16px; --ui-field-radius: 14px; --ui-tile-radius: 12px; }
+        body :is(.card, .panel, .assignment, .sheet-info, .board-card, .concert-log, .selection-tools, .tool-dialog, .generate-dialog, .admin-clue-reader, .signature-pad, .student-entry-dialog, .sheet-download-popover, .schedule-popover, .mobile-filter-sheet, .table-wrap, .concert-table-wrap, .tile-card, .concert-add-form, .option, .download-dropdown-menu, .mc-question, .notice, .setup, .error, .btn, .google-btn, .download-btn, .submit, .submit-btn, .concert-button, .concert-cancel, .concert-row-save, .concert-row-delete, .entry-undo, .sheet-preview-button, .student-tile-action, .signature-trigger, .icon-action, input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select, .grid-display, .cell.clue, .cell.free-space, .option-btn, .badge, .entry-id, #signature-canvas) {
+            corner-shape: squircle;
+        }
+        body .download-dropdown > summary,
+        body .schedule-control > summary,
+        body :is(.student-nav, nav, .tabs),
+        body :is(.student-nav, nav, .tabs) > a,
+        body .mark { corner-shape: squircle; }
+    }
+}
+@media screen and (max-width: 760px) {
+    :root { --ui-card-radius: 18px; --ui-button-radius: 10px; --ui-tile-radius: 8px; }
+    body .table-wrap tbody tr {
+        border-radius: 16px;
+        border-color: var(--ui-border);
+    }
+    body .board-card { box-shadow: none; }
+    body .search.panel { box-shadow: none; }
+    body .editor .panel { box-shadow: none; }
+    body .student-nav, body nav { margin-bottom: 14px; border-bottom-color: var(--ui-border); }
+    body :is(.student-nav, nav, .tabs) > a { padding: 8px 6px; min-height: 38px; font-size: 13px; }
+    body .heading { margin-bottom: 12px; }
+    body .selection-tools { background: #ffffffee; box-shadow: 0 4px 18px #152c4712; }
+    body .table-wrap tbody tr { background: #fff; }
+    body .table-wrap tbody tr.swiping { background: #e5f0fb; }
+    body .table-wrap tbody tr.swipe-ready { background: #d6eadf; }
+    body .concert-table tbody tr.is-dirty { background: #f0f7ff; }
+    body .question-row .actions .btn { background: transparent; }
+    body .assignment-list .assignment > a { background: transparent; }
+    body .student-header .generate-sheet-form .btn { box-shadow: 0 1px 2px #17395c18; }
+    @supports (corner-shape: squircle) {
+        :root { --ui-card-radius: 25px; --ui-button-radius: 14px; --ui-field-radius: 13px; --ui-tile-radius: 11px; }
+        body .table-wrap tbody tr { border-radius: 22px; corner-shape: squircle; }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    body :is(.btn, .google-btn, .download-btn, .submit, .submit-btn, .concert-button, .concert-cancel, .concert-row-save, .concert-row-delete, .entry-undo, .sheet-preview-button, .student-tile-action, .signature-trigger, .icon-action) {
+        transition: none;
+    }
+}
+
+/* Translucent controls sit above solid content surfaces. */
+@media screen {
+    body :is(.student-nav, nav, .tabs) {
+        position: relative;
+        isolation: isolate;
+        background: #e9edf2;
+        border: 1px solid #ffffffa8;
+        box-shadow: inset 0 1px 1px #ffffffd9, 0 3px 12px #1725360b;
+    }
+    body :is(.student-nav, nav, .tabs) > a {
+        position: relative;
+        z-index: 1;
+        transition: color 180ms ease, background-color 180ms ease;
+    }
+    body .glass-ready > a[aria-current] {
+        background: transparent;
+        box-shadow: none;
+    }
+    body .glass-indicator {
+        position: absolute;
+        inset: 0 auto auto 0;
+        pointer-events: none;
+        z-index: 0;
+        border: 1px solid #ffffffd9;
+        border-radius: 11px;
+        background: #fff;
+        box-shadow: 0 2px 4px #1725361f, 0 5px 15px #17253617, inset 0 1px 1px #fff, inset 0 -1px 2px #c5d9f26b;
+        transition: transform 460ms cubic-bezier(.21,.81,.22,1), width 460ms cubic-bezier(.21,.81,.22,1), height 460ms cubic-bezier(.21,.81,.22,1);
+        will-change: transform;
+    }
+    body .glass-indicator.no-animation { transition: none; }
+    body .glass-ready.glass-switching > a[aria-current]:not(.glass-target) { color: #596578; }
+    body .glass-ready.glass-switching > a.glass-target { color: #1759a0; }
+    body .glass-ready > a[aria-current] {
+        touch-action: pan-y;
+        cursor: grab;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+    body .glass-ready.glass-dragging > a { cursor: grabbing; user-select: none; }
+    body .glass-indicator.glass-dragging {
+        scale: 1.03;
+        box-shadow: 0 5px 18px #17253626, inset 0 1px 2px #fff;
+    }
+    body :is(.selection-tools, .mobile-filter-sheet, .student-entry-dialog, .tool-dialog, .generate-dialog, .signature-pad, .sheet-download-popover, .download-dropdown-menu, .schedule-popover) {
+        background-color: #fff;
+        border-color: #ffffffc9;
+        box-shadow: 0 12px 36px #1725361c, inset 0 1px 1px #fff;
+    }
+    body .selection-tools {
+        background: #fff;
+        box-shadow: 0 5px 18px #17253618;
+    }
+    body :is(.mobile-filter-sheet, .student-entry-dialog, .tool-dialog, .generate-dialog, .signature-pad, .admin-clue-reader)[open] {
+        animation: glass-appear 240ms cubic-bezier(.22,.75,.25,1) both;
+    }
+    body :is(.mobile-filter-sheet, .student-entry-dialog)[open] {
+        animation-name: glass-slide-up;
+    }
+    body :is(.mobile-filter-sheet, .student-entry-dialog, .tool-dialog, .generate-dialog, .signature-pad, .admin-clue-reader)::backdrop {
+        background: #162b4461;
+        animation: glass-backdrop 180ms ease-out both;
+    }
+    body .mobile-filter-sheet.dragging { animation: none; }
+    body :is(.icon-action, .btn.secondary, .btn.subtle, .sheet-preview-button, .schedule-control > summary, .download-dropdown > summary) {
+        box-shadow: inset 0 1px 1px #fff;
+        transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+    body :is(.icon-action, .btn, .sheet-preview-button):active:not(:disabled) {
+        transform: scale(.97);
+    }
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        body :is(.student-nav, nav, .tabs) {
+            background: linear-gradient(145deg, #ffffffb0 0%, #dce7f3a8 55%, #edf0f7a0 100%);
+            -webkit-backdrop-filter: blur(20px) saturate(150%);
+            backdrop-filter: blur(20px) saturate(150%);
+        }
+        body .glass-indicator {
+            background: linear-gradient(155deg, #ffffffed 0%, #eef6ffbf 58%, #ffffffa6 100%);
+            -webkit-backdrop-filter: blur(12px) saturate(140%);
+            backdrop-filter: blur(12px) saturate(140%);
+        }
+        body :is(.selection-tools, .mobile-filter-sheet, .student-entry-dialog, .tool-dialog, .generate-dialog, .signature-pad, .sheet-download-popover, .download-dropdown-menu, .schedule-popover) {
+            background-color: #ffffffed;
+            -webkit-backdrop-filter: blur(24px) saturate(135%);
+            backdrop-filter: blur(24px) saturate(135%);
+        }
+        body .selection-tools { background-color: #ffffffdb; }
+        body :is(.mobile-filter-sheet, .student-entry-dialog, .tool-dialog, .generate-dialog, .signature-pad, .admin-clue-reader)::backdrop {
+            -webkit-backdrop-filter: blur(3px);
+            backdrop-filter: blur(3px);
+        }
+    }
+    @supports (corner-shape: squircle) {
+        body .glass-indicator { corner-shape: squircle; border-radius: 15px; }
+    }
+    @keyframes glass-appear {
+        from { opacity: 0; scale: .97; }
+        to { opacity: 1; scale: 1; }
+    }
+    @keyframes glass-slide-up {
+        from { opacity: .7; translate: 0 28px; }
+        to { opacity: 1; translate: 0 0; }
+    }
+    @keyframes glass-backdrop { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) {
+    body .glass-indicator,
+    body :is(.student-nav, nav, .tabs) > a,
+    body :is(.icon-action, .btn, .sheet-preview-button) {
+        transition: none;
+    }
+    body :is(.mobile-filter-sheet, .student-entry-dialog, .tool-dialog, .generate-dialog, .signature-pad, .admin-clue-reader)[open],
+    body :is(.mobile-filter-sheet, .student-entry-dialog, .tool-dialog, .generate-dialog, .signature-pad, .admin-clue-reader)::backdrop {
+        animation: none;
+    }
+}
+
+/* Same-origin browser view transitions keep the selection continuous across full page navigation. */
+@media screen and (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+    ::view-transition-old(root) { animation: none; opacity: 0; }
+    ::view-transition-new(root) { animation: none; }
+    ::view-transition-group(glass-admin-selection),
+    ::view-transition-group(glass-student-selection),
+    ::view-transition-group(glass-questions-selection) {
+        animation-duration: 460ms;
+        animation-timing-function: cubic-bezier(.21,.81,.22,1);
+        z-index: 1;
+    }
+    ::view-transition-group(glass-admin-label-0), ::view-transition-group(glass-admin-label-1),
+    ::view-transition-group(glass-student-label-0), ::view-transition-group(glass-student-label-1),
+    ::view-transition-group(glass-questions-label-0), ::view-transition-group(glass-questions-label-1) {
+        animation-duration: 240ms;
+        z-index: 2;
+    }
+}

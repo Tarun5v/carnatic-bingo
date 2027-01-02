@@ -56,7 +56,8 @@
             .mc-question .submit-btn { min-height: 42px; }
             #bingo-result:empty { display: none; }
         }
-    </style>
+    {% include "_premium_ui.html" %}
+</style>
 </head>
 <body>
     <div class="container">
@@ -239,5 +240,6 @@
             });
         })();
     </script>
+{% include "_glass_motion.html" %}
 </body>
 </html>

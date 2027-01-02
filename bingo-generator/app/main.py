@@ -1533,15 +1533,20 @@ def admin_delete_sheet(identifier: str, request: Request, db: Session = Depends(
         return error_page(request, "Sheet not found.", 404, user=user)
 
     sheet_id = sheet.sheet_id
+    delete_sheet_preserving_student(db, sheet)
+    db.commit()
+    logger.info("Admin %s deleted sheet %s", user.email, sheet_id)
+    return RedirectResponse(url=f"/admin?deleted_sheet={quote(sheet_id, safe='')}", status_code=303)
+
+
+
+def delete_sheet_preserving_student(db: Session, sheet: BingoSheet) -> None:
     email = normalize_email(sheet.assigned_email)
     if email:
         account = db.query(User).filter_by(email=email).first()
         if account is not None and not account.is_admin:
             account.registered_student = True
     db.delete(sheet)
-    db.commit()
-    logger.info("Admin %s deleted sheet %s", user.email, sheet_id)
-    return RedirectResponse(url=f"/admin?deleted_sheet={quote(sheet_id, safe='')}", status_code=303)
 
 
 def assign_sheet(db: Session, sheet: BingoSheet, email: Optional[str]) -> None:
@@ -1633,7 +1638,7 @@ async def admin_manage_sheets(request: Request, db: Session = Depends(get_db)):
     form = await request.form()
     identifiers = list(dict.fromkeys(str(value) for value in form.getlist("sheet_ids")))
     action = form.get("action")
-    if not 1 <= len(identifiers) <= 100 or action not in {"assign", "archive", "restore"}:
+    if not 1 <= len(identifiers) <= 100 or action not in {"assign", "archive", "restore", "delete"}:
         return error_page(request, "Select between 1 and 100 sheets and choose an action.", 422, user=user)
     sheets = db.query(BingoSheet).filter(BingoSheet.sheet_id.in_(identifiers)).all()
     if len(sheets) != len(identifiers):
@@ -1660,9 +1665,12 @@ async def admin_manage_sheets(request: Request, db: Session = Depends(get_db)):
         for sheet in sheets:
             if sheet.archived_at is None:
                 sheet.archived_at = now
-    else:
+    elif action == "restore":
         for sheet in sheets:
             sheet.archived_at = None
+    else:
+        for sheet in sheets:
+            delete_sheet_preserving_student(db, sheet)
 
     db.commit()
     archive_filter = "archived" if action == "archive" else "active"
@@ -1892,11 +1900,13 @@ async def admin_remove_student(request: Request, db: Session = Depends(get_db)):
     except Exception:
         return error_page(request, "Could not read the form.", 400, user=user)
 
-    email = normalize_email(str(form.get("email") or ""))
-    account = db.query(User).filter(User.email == email).first() if email else None
-    if account is None:
-        return error_page(request, "That account is not in the list.", 404, user=user)
-    if account.is_admin:
+    emails = list(dict.fromkeys(normalize_email(str(value)) for value in form.getlist("email")))
+    if not 1 <= len(emails) <= 100 or not all(emails):
+        return error_page(request, "Select between 1 and 100 students.", 422, user=user)
+    accounts = db.query(User).filter(User.email.in_(emails)).all()
+    if len(accounts) != len(emails):
+        return error_page(request, "A selected student is no longer in the list.", 404, user=user)
+    if any(account.is_admin for account in accounts):
         return error_page(
             request,
             "Administrator accounts cannot be removed here.",
@@ -1908,36 +1918,24 @@ async def admin_remove_student(request: Request, db: Session = Depends(get_db)):
             user=user,
         )
 
-    detached = (
-        db.query(BingoSheet)
-        .filter(func.lower(BingoSheet.assigned_email) == email)
-        .all()
-    )
+    detached = db.query(BingoSheet).filter(func.lower(BingoSheet.assigned_email).in_(emails)).all()
     delete_boards = str(form.get("delete_sheets") or "").strip().lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
+        "1", "true", "yes", "on",
     }
-    if delete_boards:
-        for sheet in detached:
+    for sheet in detached:
+        if delete_boards:
             db.delete(sheet)
-    else:
-        for sheet in detached:
+        else:
             assign_sheet(db, sheet, None)
-
-    db.delete(account)
+    for account in accounts:
+        db.delete(account)
     db.commit()
     removed_boards = len(detached) if delete_boards else 0
-    logger.info(
-        "Admin %s removed student %s (%d board(s) %s)",
-        user.email,
-        email,
-        len(detached),
-        "deleted" if delete_boards else "detached",
-    )
+    logger.info("Admin %s removed %d student(s) and %s %d board(s)", user.email, len(accounts),
+                "deleted" if delete_boards else "detached", len(detached))
+    removed = emails[0] if len(emails) == 1 else f"{len(emails)} students"
     return RedirectResponse(
-        url=f"/admin?removed={email}&deleted={removed_boards}", status_code=303
+        url=f"/admin?removed={quote(removed, safe='')}&deleted={removed_boards}", status_code=303
     )
 
 
