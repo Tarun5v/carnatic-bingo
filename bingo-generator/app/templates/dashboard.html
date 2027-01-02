@@ -22,6 +22,23 @@
         .assignment p { margin: 5px 0 0; font-size: 14px; color: #52606d; }
         .assignment a { padding: 8px 12px; border-radius: 6px; background: #1559a1; color: white; text-decoration: none; font-weight: 600; }
         .assignment a:hover { background: #104981; }
+        @media screen and (max-width: 760px) {
+            body { padding: 12px; font-size: 14px; }
+            h1 { font-size: 21px; margin-bottom: 14px; }
+            h2 { font-size: 15px; }
+            .section-head { gap: 8px; }
+            .section-head a { font-size: 12px; }
+            .assignment { position: relative; display: block; padding: 14px; }
+            .assignment h3 { font-size: 15px; }
+            .assignment p { font-size: 12px; overflow-wrap: anywhere; }
+            .assignment-list .assignment > a { position: absolute; inset: 0; z-index: 1; background: transparent; padding: 0; border-radius: 10px; font-size: 0; }
+            .assignment-list .assignment > a:focus-visible { outline: 2px solid #1559a1; outline-offset: 3px; }
+            .assignment-list .assignment:active { background: #edf5fc; }
+            .assignment-progress { display: flex !important; align-items: center; gap: 8px; margin-top: 10px; color: #52606d; font-size: 12px; }
+            .assignment-progress progress { flex: 1; min-width: 0; height: 6px; accent-color: #1559a1; }
+            .assignment p.desktop-progress { display: none; }
+        }
+        .assignment-progress { display: none; }
     </style>
 </head>
 <body>
@@ -47,7 +64,8 @@
                 <div>
                     <h3>Bingo sheet {{ item.sheet_id }}</h3>
                     {% if item.schedule_summary %}<p>{{ item.schedule_summary }}</p>{% endif %}
-                    <p>{% if item.progress_locked %}{{ item.evaluation_label }} · Locked{% else %}{{ item.marked|length }} of 25 squares marked{% endif %}</p>
+                    <p class="desktop-progress">{% if item.progress_locked %}{{ item.evaluation_label }} · Locked{% else %}{{ item.marked|length }} of 25 squares marked{% endif %}</p>
+                    <div class="assignment-progress"><progress max="25" value="{{ item.marked|length }}" aria-label="Sheet progress"></progress><span>{{ item.marked|length }}/25{% if item.progress_locked %} · {{ item.evaluation_label }}{% endif %}</span></div>
                 </div>
                 <a href="/dashboard/sheet/{{ item.sheet_id }}" aria-label="{{ 'Resume' if item.last_activity_at or item.marked or item.mcq_attempts else 'Open' }} bingo sheet {{ item.sheet_id }}">{{ 'Resume' if item.last_activity_at or item.marked or item.mcq_attempts else 'Open' }}</a>
             </li>

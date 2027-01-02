@@ -32,15 +32,40 @@
         .board-actions .sheet-preview-button:focus-visible { outline:3px solid #83b4e8; outline-offset:3px; }
         {% include "_student_nav_styles.html" %}
         {% include "_sheet_styles.html" %}
+        {% include "_admin_board_reader_styles.html" %}
+        .student-tile-action { width: 100%; padding: 11px; border: 1px solid #1559a1; background: #1559a1; color: white; border-radius: 7px; font: inherit; font-weight: 600; cursor: pointer; }
+        .student-tile-action[hidden] { display: none; }
+        .student-progress-mobile, .mobile-lock-label { display: none; }
+        @media screen and (max-width: 760px) {
+            body { padding: 12px; font-size: 14px; color: #243b53; }
+            h1 { font-size: 20px; }
+            .intro { font-size: 12px; margin: 0 0 10px; }
+            .intro.play-instructions, .intro.lock-description { display: none; }
+            .mobile-lock-label { display: inline-block; padding: 4px 9px; border-radius: 999px; background: #edf2f7; color: #526b82; font-size: 12px; font-weight: 650; }
+            .board-card { padding: 0; border: 0; background: transparent; margin-bottom: 14px; }
+            .board-head, .board-sub { display: none; }
+            .student-progress-mobile { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+            .student-progress-mobile progress { flex: 1; min-width: 0; height: 6px; accent-color: #1559a1; }
+            .student-progress-mobile span { font-size: 12px; font-weight: 650; }
+            .grid-display { touch-action: pan-y pinch-zoom; }
+            .grid-display .cell.interactive:hover { transform: none; box-shadow: none; }
+            .grid-display .free-space { cursor: pointer; }
+            .board-actions { margin: 10px 0 0; justify-content: flex-end; }
+            .board-actions .sheet-preview-button { min-height: 40px; background: white; color: #1559a1; border-color: #cbddef; padding: 8px 12px; }
+            .mc-question .option-btn { min-height: 40px; align-items: center; }
+            .mc-question .submit-btn { min-height: 42px; }
+            #bingo-result:empty { display: none; }
+        }
     </style>
 </head>
 <body>
     <div class="container">
         {% include "_student_nav.html" %}
         <h1>Bingo sheet {{ sheet.sheet_id }}</h1>
-        <p class="intro">
+        <p class="intro{% if sheet.progress_locked %} lock-description{% else %} play-instructions{% endif %}">
             {% if sheet.progress_locked %}This sheet is locked by your teacher: {{ sheet.evaluation_label }}. You can view it, but editing and answers are disabled.{% else %}Select a tile to record what you heard. Saving a song entry marks the tile. Answer the question to unlock C3.{% endif %}
         </p>
+        {% if sheet.progress_locked %}<span class="mobile-lock-label">Locked</span>{% endif %}
 
         <section class="board-card">
             <div class="board-head">
@@ -51,7 +76,9 @@
                 {% if sheet.parent_name %}Parent: {{ sheet.parent_name }} · {% endif %}<span class="progress" id="{{ sheet.sheet_id }}-progress">{{ marked|length }} of 25 squares marked</span>
             </p>
 
+            <div class="student-progress-mobile"><progress id="student-progress-meter" max="25" value="{{ marked|length }}" aria-label="Sheet progress"></progress><span id="student-progress-label">{{ marked|length }}/25 marked</span></div>
             {% set interactive = not sheet.progress_locked %}
+            {% set student_inspect_clues = true %}
             {% include "_evaluation_note.html" %}
             <div id="bingo-result" role="status" style="font-size:15px;font-weight:700;color:#2e7d32;margin:12px 0"></div>
             {% include "_board.html" %}
@@ -65,6 +92,7 @@
             </div>
         </section>
         {% include "_concert_log.html" %}
+        {% include "_student_clue_reader.html" %}
     </div>
 
     {% if sheet.schedule_refresh_seconds %}
@@ -95,6 +123,8 @@
                 var progress = document.getElementById(boardId + '-progress');
                 if (progress && marked) {
                     progress.textContent = marked.length + ' of 25 squares marked';
+                    document.getElementById('student-progress-meter').value = marked.length;
+                    document.getElementById('student-progress-label').textContent = marked.length + '/25 marked';
                 }
             }
 
@@ -130,7 +160,13 @@
                     var boardId = grid.dataset.sheetId;
                     var position = cell.dataset.position;
 
-                    openSongEntry(position);
+                    if (matchMedia("(max-width: 760px)").matches) {
+                        const form = document.getElementById('add-song-form');
+                        const existing = document.getElementById('song-row-' + position);
+                        const available = form && [...form.elements.cell.options].some(option => option.value === position);
+                        if (existing || available || (!form && !cell.classList.contains('marked'))) openSongEntry(position);
+                        else openStudentClue(cell);
+                    } else openSongEntry(position);
 
                 }
 

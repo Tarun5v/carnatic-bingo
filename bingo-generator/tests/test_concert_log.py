@@ -118,3 +118,50 @@ def test_move_song_to_open_square_updates_progress(bank):
         db.commit()
     assert client.post(path, data={**song, "edit_id": "B2", "cell": "B3"}).status_code == 422
     assert client.post(path, data={**song, "edit_id": "B1", "cell": "B4"}).status_code == 422
+
+
+def test_artist_signature_can_autosave_without_changing_concert_fields(bank):
+    import base64
+    import io
+    from PIL import Image, ImageDraw
+
+    client, sessions = bank
+    make_sheet(sessions)
+    client.cookies.set(auth.SESSION_COOKIE_NAME, session_cookie_value("student@example.com"))
+    path = "/dashboard/sheet/CB-EVALUATE/concerts"
+    assert client.post(path, data={"kind": "concert", "date": "2027-01-01", "artist": "Sample artist"}).status_code == 200
+    image = Image.new("RGBA", (100, 60))
+    ImageDraw.Draw(image).line((10, 10, 80, 50), fill="black", width=3)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    signature = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+    data = {"kind": "signature", "edit_id": "C1", "signature_image": signature}
+    assert client.post(path, data=data).json() == {"saved": True}
+    assert client.post(path, data={**data, "signature_image": "data:image/svg+xml;base64,abc"}).status_code == 422
+    with sessions() as db:
+        sheet = db.query(BingoSheet).one()
+        concert = sheet.concert_log["concerts"][0]
+        assert concert["artist"] == "Sample artist"
+        assert concert["signature_image"] == signature
+        sheet.evaluation_status = "locked"
+        db.commit()
+    assert client.post(path, data={**data, "signature_image": ""}).status_code == 403
+
+
+def test_deleted_concert_numbers_are_contiguous_on_student_page(bank):
+    client, sessions = bank
+    make_sheet(sessions)
+    client.cookies.set(auth.SESSION_COOKIE_NAME, session_cookie_value("student@example.com"))
+    path = "/dashboard/sheet/CB-EVALUATE/concerts"
+    for artist in ("First artist", "Second artist", "Third artist"):
+        assert client.post(path, data={"kind": "concert", "date": "2027-01-01", "artist": artist}).status_code == 200
+    assert client.post(path, data={"kind": "tracking", "concert": "C2", "cell": "B1", "song": "Song", "ragam": "Atana"}).status_code == 200
+    page = client.post(path, data={"kind": "concert", "edit_id": "C1", "action": "delete"})
+    assert page.status_code == 200
+    assert '<strong class="entry-id">C1</strong>' in page.text
+    assert '<strong class="entry-id">C2</strong>' in page.text
+    assert '<strong class="entry-id">C3</strong>' not in page.text
+    assert '<option value="C2" selected>C1</option>' in page.text
+    with sessions() as db:
+        sheet = db.query(BingoSheet).one()
+        assert sheet.concert_log["entries"][0]["concert"] == "C2"

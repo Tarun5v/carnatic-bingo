@@ -1,0 +1,80 @@
+<dialog class="admin-clue-reader" id="student-clue-reader" aria-labelledby="student-clue-title">
+    <h2 id="student-clue-title" tabindex="-1" autofocus></h2>
+    <p id="student-clue-text"></p>
+    <button type="button" class="student-tile-action" hidden></button>
+    <button type="button" class="clue-reader-dismiss" aria-label="Close clue"></button>
+</dialog>
+<script>
+(() => {
+    const reader = document.getElementById('student-clue-reader');
+    const action = reader.querySelector('.student-tile-action');
+    let currentTile = null;
+    let historyEntry = false;
+    let afterClose = null;
+    let navigatingBack = false;
+    function closeReader(callback) {
+        afterClose = callback || null;
+        reader.close();
+    }
+    window.openStudentClue = function(tile) {
+        if (!tile || reader.open || navigatingBack) return;
+        currentTile = tile;
+        const isFree = tile.dataset.position === 'C3';
+        const saved = document.getElementById('song-row-' + tile.dataset.position);
+        const canRecord = tile.classList.contains('interactive') && (saved || document.getElementById('add-song-form')?.elements.cell.querySelector('option[value="' + tile.dataset.position + '"]') || !document.getElementById('add-song-form'));
+        reader.classList.toggle('marked', tile.classList.contains('marked') || tile.classList.contains('unlocked'));
+        reader.querySelector('h2').textContent = tile.dataset.position;
+        reader.querySelector('p').textContent = isFree ? tile.textContent.trim() : tile.querySelector('.clue-text').textContent;
+        action.hidden = !(isFree || canRecord);
+        action.textContent = isFree ? 'View question' : saved ? 'Edit song' : document.getElementById('add-song-form') ? 'Record song' : 'Add concert';
+        reader.showModal();
+        history.pushState({ ...history.state, studentClue: tile.dataset.position }, '', location.href);
+        historyEntry = true;
+    };
+    action.addEventListener('click', () => {
+        const position = currentTile.dataset.position;
+        closeReader(() => {
+            if (position === 'C3') document.querySelector('.mc-question').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            else openSongEntry(position);
+        });
+    });
+    reader.querySelector('.clue-reader-dismiss').addEventListener('click', () => closeReader());
+    reader.addEventListener('click', event => {
+        if (event.target !== reader) return;
+        const rect = reader.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeReader();
+    });
+    window.addEventListener('popstate', () => {
+        if (historyEntry && reader.open) {
+            historyEntry = false;
+            reader.close();
+        }
+        if (navigatingBack) {
+            navigatingBack = false;
+            const callback = afterClose;
+            afterClose = null;
+            if (callback) callback();
+        }
+    });
+    reader.addEventListener('close', () => {
+        if (historyEntry) {
+            historyEntry = false;
+            navigatingBack = true;
+            history.back();
+        } else if (!navigatingBack) {
+            const callback = afterClose;
+            afterClose = null;
+            if (callback) callback();
+        }
+    });
+    document.querySelectorAll('[data-inspect-clues] .clue:not(.interactive), [data-inspect-clues] .free-space').forEach(tile => {
+        tile.setAttribute('role', 'button');
+        tile.tabIndex = 0;
+        tile.setAttribute('aria-label', tile.dataset.position === 'C3' ? 'C3 free space question' : 'Read clue ' + tile.dataset.position);
+        tile.addEventListener('click', () => openStudentClue(tile));
+        tile.addEventListener('keydown', event => {
+            if (['Enter', ' '].includes(event.key)) { event.preventDefault(); openStudentClue(tile); }
+        });
+    });
+})();
+</script>

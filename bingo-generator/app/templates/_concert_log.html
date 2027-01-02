@@ -3,7 +3,11 @@
 {% if not sheet.progress_locked %}<button type="button" class="concert-button" onclick="toggleConcertForm()">Add concert</button>{% endif %}</div>
 <p id="entry-guidance" role="status" tabindex="-1"></p>
 {% set log = sheet.concert_log or {} %}
-{% set concert_fields = [('date','Date'),('artist','Artist'),('accompanists','Accompanists'),('venue','Venue'),('location','Location'),('signature','Artist signature / confirmation')] %}
+{% set concert_labels = {} %}
+{% for concert in log.get('concerts', []) %}
+{% set _ = concert_labels.update({concert.id: 'C' ~ loop.index}) %}
+{% endfor %}
+{% set concert_fields = [('date','Date'),('artist','Artist'),('accompanists','Accompanists'),('venue','Venue'),('location','Location'),('signature','Artist signature')] %}
 {% for concert in log.get('concerts', []) %}
 {% if not sheet.progress_locked %}
 <form id="concert-edit-{{ concert.id }}" method="post" action="/dashboard/sheet/{{ sheet.sheet_id }}/concerts">
@@ -15,22 +19,30 @@
 <thead><tr><th>Concert</th>{% for key, label in concert_fields %}<th>{{ label }}</th>{% endfor %}<th>Actions</th></tr></thead>
 <tbody>
 {% for concert in log.get('concerts', []) %}
-<tr data-entry-row><td data-label="Concert"><strong class="entry-id">{{ concert.id }}</strong></td>
+<tr data-entry-row><td data-label="Concert"><strong class="entry-id">{{ concert_labels[concert.id] }}</strong></td>
 {% for key, label in concert_fields %}
-<td data-label="{{ label }}">{% if not sheet.progress_locked %}
-<input form="concert-edit-{{ concert.id }}" name="{{ key }}" value="{{ concert.get(key, '') }}" aria-label="{{ concert.id }} {{ label }}" type="{{ 'date' if key == 'date' else 'text' }}" maxlength="500"{% if key in ['date','artist'] %} required{% endif %}>
-{% else %}{{ concert.get(key, '') }}{% endif %}</td>
+<td data-label="{{ label }}"{% if key == 'signature' %} class="signature-cell"{% endif %}>{% if not sheet.progress_locked %}
+{% if key == 'signature' %}
+<div class="signature-field">
+<input type="hidden" name="signature_image" form="concert-edit-{{ concert.id }}" value="{{ concert.get('signature_image', '') }}">
+<button type="button" class="signature-trigger" data-signature-concert="{{ concert.id }}" aria-label="Artist signature"><span>{{ 'Signed' if concert.get('signature_image') else 'Sign' }}</span><img alt="Artist signature" {% if concert.get('signature_image') %}src="{{ concert.signature_image }}"{% else %}hidden{% endif %}></button>
+<input class="signature-legacy" form="concert-edit-{{ concert.id }}" name="signature" value="{{ concert.get('signature', '') }}" aria-label="Artist confirmation" maxlength="500">
+</div>
+{% else %}
+<input form="concert-edit-{{ concert.id }}" name="{{ key }}" value="{{ concert.get(key, '') }}" aria-label="{{ concert_labels[concert.id] }} {{ label }}" type="{{ 'date' if key == 'date' else 'text' }}" maxlength="500"{% if key in ['date','artist'] %} required{% endif %}>
+{% endif %}
+{% else %}{% if key == 'signature' and concert.get('signature_image') %}<img class="signature-thumbnail" src="{{ concert.signature_image }}" alt="Artist signature">{% else %}{{ concert.get(key, '') }}{% endif %}{% endif %}</td>
 {% endfor %}
 <td class="entry-actions" data-label="Actions">{% if not sheet.progress_locked %}<button class="concert-row-save" form="concert-edit-{{ concert.id }}" type="submit" aria-label="Save concert changes">Save</button><button type="button" class="entry-undo" form="concert-edit-{{ concert.id }}" hidden>Undo</button>
-<button class="concert-row-delete" form="concert-edit-{{ concert.id }}" type="submit" name="action" value="delete" formnovalidate onclick="return confirm('Delete this concert? Move or delete its song entries first.');" aria-label="Delete concert {{ concert.id }}">Delete</button>{% endif %}</td></tr>
+<button class="concert-row-delete" form="concert-edit-{{ concert.id }}" type="submit" name="action" value="delete" formnovalidate onclick="return confirm('Delete this concert? Move or delete its song entries first.');" aria-label="Delete concert {{ concert_labels[concert.id] }}">Delete</button>{% endif %}</td></tr>
 {% else %}<tr><td colspan="8">Add a concert before entering songs.</td></tr>{% endfor %}
 </tbody></table></div>
 {% if not sheet.progress_locked %}
 <form id="add-concert-form" class="concert-add-form" hidden method="post" action="/dashboard/sheet/{{ sheet.sheet_id }}/concerts">
 <input type="hidden" name="kind" value="concert">
 <div class="concert-fields">
-{% for key, label in [('date','Date'),('artist','Artist'),('accompanists','Accompanists'),('venue','Venue'),('location','Location'),('signature','Artist signature / confirmation')] %}
-<label>{{ label }}<input name="{{ key }}" type="{{ 'date' if key == 'date' else 'text' }}" maxlength="500"{% if key in ['date','artist'] %} required{% endif %}></label>
+{% for key, label in [('date','Date'),('artist','Artist'),('accompanists','Accompanists'),('venue','Venue'),('location','Location'),('signature','Artist signature')] %}
+<label{% if key == 'signature' %} class="signature-cell"{% endif %}>{{ label }}{% if key == 'signature' %}<div class="signature-field"><input type="hidden" name="signature_image"><button type="button" class="signature-trigger" aria-label="Artist signature"><span>Sign</span><img alt="Artist signature" hidden></button><input class="signature-legacy" name="signature" maxlength="500" aria-label="Artist confirmation"></div>{% else %}<input name="{{ key }}" type="{{ 'date' if key == 'date' else 'text' }}" maxlength="500"{% if key in ['date','artist'] %} required{% endif %}>{% endif %}</label>
 {% endfor %}
 </div><p>Concert IDs are assigned automatically. You can add more concerts afterwards.</p><button class="submit-btn" type="submit">{{ 'Add another concert' if log.get('concerts') else 'Add concert' }}</button> <button type="button" class="concert-cancel" onclick="animateConcertPanel(this.form, false)">Cancel</button>
 </form>
@@ -58,8 +70,8 @@
 </select>{% else %}<strong>{{ entry.cell }}</strong>{% endif %}</td>
 <td data-label="Concert">{% if editable %}
 <select form="song-edit-{{ entry.cell }}" name="concert" aria-label="{{ entry.cell }} Concert" required>
-{% for concert in log.concerts %}<option value="{{ concert.id }}"{% if concert.id == entry.concert %} selected{% endif %}>{{ concert.id }}</option>{% endfor %}
-</select>{% else %}{{ entry.concert }}{% endif %}</td>
+{% for concert in log.concerts %}<option value="{{ concert.id }}"{% if concert.id == entry.concert %} selected{% endif %}>{{ concert_labels[concert.id] }}</option>{% endfor %}
+</select>{% else %}{{ concert_labels.get(entry.concert, entry.concert) }}{% endif %}</td>
 {% for key, label in song_fields %}
 <td data-label="{{ label }}">{% if editable %}<input form="song-edit-{{ entry.cell }}" name="{{ key }}" value="{{ entry.get(key, '') }}" aria-label="{{ entry.cell }} {{ label }}" maxlength="500"{% if key in ['song','ragam'] %} required{% endif %}>{% else %}{{ entry.get(key, '') }}{% endif %}</td>
 {% endfor %}
@@ -73,14 +85,20 @@
 <p id="song-entry-clue" class="concert-hint"></p>
 <input type="hidden" name="kind" value="tracking">
 <div class="concert-fields">
-<label>Concert<select name="concert" required><option value="">Choose a saved concert</option>{% for concert in log.concerts %}<option value="{{ concert.id }}">{{ concert.id }} · {{ concert.artist }} · {{ concert.date }}</option>{% endfor %}</select></label>
-<label>Open square<select name="cell" required><option value="">Choose square</option>{% for position, clue in clues_by_position.items() %}{% if position not in marked and position not in (sheet.evaluation_statuses or {}) and position not in log.get('entries', [])|map(attribute='cell')|list %}<option value="{{ position }}">{{ position }} · {{ clue }}</option>{% endif %}{% endfor %}</select></label>
+<label class="song-concert-field">Concert<select name="concert" required><option value="">Choose a saved concert</option>{% for concert in log.concerts %}<option value="{{ concert.id }}"{% if loop.last %} selected{% endif %}>{{ concert_labels[concert.id] }} · {{ concert.artist }} · {{ concert.date }}</option>{% endfor %}</select></label>
+<label class="song-square-field">Open square<select name="cell" required><option value="">Choose square</option>{% for position, clue in clues_by_position.items() %}{% if position not in marked and position not in (sheet.evaluation_statuses or {}) and position not in log.get('entries', [])|map(attribute='cell')|list %}<option value="{{ position }}">{{ position }} · {{ clue }}</option>{% endif %}{% endfor %}</select></label>
 {% for key, label in [('song','Song'),('ragam','Ragam'),('thalam','Thalam'),('composer','Composer'),('improv','Improv (A/T/N/K)'),('composition_type','Composition type')] %}
-<label>{{ label }}<input name="{{ key }}" maxlength="500"{% if key in ['song','ragam'] %} required{% endif %}></label>
+<label{% if key not in ['song','ragam'] %} class="optional-song-field"{% endif %}>{{ label }}<input name="{{ key }}" maxlength="500"{% if key in ['song','ragam'] %} required{% endif %}></label>
 {% endfor %}
+<button type="button" class="song-more-fields" aria-expanded="false">More details</button>
 </div><p>Saving fills and marks the selected square.</p><button class="submit-btn" type="submit">Save song entry</button> <button type="button" class="concert-cancel" onclick="animateConcertPanel(this.form, false)">Cancel</button>
 </form>
 {% endif %}
+<dialog class="student-entry-dialog" id="student-entry-dialog" aria-labelledby="student-entry-heading">
+    <h2 id="student-entry-heading">Record a song</h2>
+    <div id="student-entry-content"></div>
+</dialog>
+{% if not sheet.progress_locked %}{% include "_student_signature_pad.html" %}{% endif %}
 </section>
 <style>
 .concert-log button,.concert-log input,.concert-log select,.grid-display .cell.interactive{transition:background-color 160ms ease,border-color 160ms ease,box-shadow 160ms ease,transform 160ms ease}
@@ -143,8 +161,38 @@
 .concert-fields input,.concert-fields select{box-sizing:border-box;width:100%;padding:10px;min-width:0;border:1px solid #cbd2d9;border-radius:5px;background:#fff;color:#243b53;font:inherit;font-size:13px}
 .concert-fields input:focus,.concert-fields select:focus{outline:2px solid #0066cc;outline-offset:1px}
 #concert-tracking{margin-top:28px}
-@media(max-width:600px){
- .concert-log{padding:14px}
+.entry-mobile-toggle,.song-more-fields{display:none}
+.student-entry-dialog{box-sizing:border-box;width:min(520px,calc(100% - 24px));max-height:85dvh;border:1px solid #d9e2ec;border-radius:14px;background:white;color:#243b53;padding:16px;overflow:auto}
+.student-entry-dialog::backdrop{background:#102a4355}
+.student-entry-dialog h2{margin:0 0 10px}
+.student-entry-dialog .concert-add-form{padding:0;border:0;background:transparent;margin:0}
+.student-entry-dialog #song-entry-title{display:none}
+.student-entry-dialog #song-entry-clue{padding:12px;background:#e3f2fd;border:1px solid #a8bacb;border-radius:8px;color:#102a43;font-size:16px;line-height:1.4;margin:0 0 10px}
+.student-entry-dialog .concert-fields{gap:10px;margin:10px 0}
+.student-entry-dialog .song-square-field{display:none}
+.student-entry-dialog .song-more-fields{display:block;grid-column:1 / -1;min-height:38px;padding:6px 0;border:0;background:transparent;color:#0066cc;font:inherit;font-weight:600;text-align:left;cursor:pointer;order:1}
+.student-entry-dialog .optional-song-field{display:none}
+.student-entry-dialog .concert-add-form.more-fields .optional-song-field{display:grid}
+.student-entry-dialog .concert-add-form.single-concert .song-concert-field select{pointer-events:none;appearance:none;background:#f0f4f8}
+.student-entry-dialog .submit-btn{width:100%;min-height:44px}
+.student-entry-dialog .concert-cancel{width:100%;margin-top:6px;border:0}
+.student-entry-dialog .concert-add-form>p:not(#song-entry-clue){display:none}
+.student-entry-dialog .entry-mobile-toggle{display:none!important}
+.student-entry-dialog .concert-table tr[data-entry-row]{padding:0;border:0}
+@media screen and (max-width:760px){
+ .student-entry-dialog{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:100%;max-height:90dvh;border-radius:16px 16px 0 0;padding:16px 14px max(16px,env(safe-area-inset-bottom))}
+}
+
+@media screen and (max-width:760px){
+ .concert-log{padding:12px;margin:12px 0}
+ .concert-log h2{font-size:16px}
+ .concert-heading .concert-button{min-height:40px}
+ .concert-log .concert-add-form{padding:12px}
+ .concert-fields input,.concert-fields select,.concert-table input,.concert-table select{font-size:16px;min-height:44px}
+ .concert-log .submit-btn,.concert-cancel{min-height:42px}
+ .concert-table-wrap{margin:10px 0 16px;overflow:visible}
+ #concert-tracking{margin-top:18px}
+ .concert-log .concert-add-form>p:not(#song-entry-clue){display:none}
  .concert-fields{grid-template-columns:1fr}
  .concert-table,.song-entries-table{min-width:0;display:block;table-layout:auto}
  .concert-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -158,9 +206,81 @@
  .concert-row-delete{margin:0}
  .concert-table tbody tr:hover td,.concert-table tr.is-dirty td{background:transparent}
  .concert-table tr.is-dirty{background:#f0f7ff}
+ .concert-table tr[data-entry-row] .entry-mobile-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:4px 0;border:0;background:transparent;color:#243b53;font:inherit;text-align:left;gap:8px;cursor:pointer}
+ .entry-mobile-toggle strong{font-size:14px;overflow-wrap:anywhere}
+ .entry-mobile-toggle small{color:#627d98;display:block;margin-top:4px;overflow-wrap:anywhere}
+ .entry-mobile-toggle .entry-chevron{flex:none;color:#1559a1;font-size:16px}
+ .concert-table tr[data-entry-row]>td:first-child{grid-column:1 / -1}
+ .concert-table tr[data-entry-row]>td:first-child::before{display:none}
+ .concert-table tr[data-entry-row]>td:first-child>:not(.entry-mobile-toggle){display:none}
+ .concert-table tr[data-entry-row].entry-expanded>td:first-child>:not(.entry-mobile-toggle){display:block;margin-top:8px}
+ .concert-table tr[data-entry-row]:not(.entry-expanded)>td:not(:first-child){display:none}
+ .concert-table tr[data-entry-row]{gap:8px;padding:10px 12px}
+ .concert-table tr:not([data-entry-row]) td{grid-column:1 / -1;color:#627d98}
+ .concert-table .entry-actions button{min-height:40px;padding:8px 12px}
+ .concert-details-table tr.entry-expanded > td.signature-cell:has(.signature-trigger) {
+   grid-column:2;
+   grid-row:span 2;
+   display:flex;
+   flex-direction:column;
+   align-self:stretch;
+ }
+ .concert-details-table tr.entry-expanded > td.signature-cell .signature-field {
+   display:flex;
+   flex:1;
+   min-height:0;
+ }
+ .concert-details-table tr.entry-expanded > td.signature-cell .signature-trigger {
+   flex:1;
+   height:auto;
+   min-height:44px;
+ }
+ .concert-details-table tr.entry-expanded:has(.signature-trigger) > .entry-actions {
+   grid-column:1;
+   justify-content:flex-start;
+   align-self:end;
+   border-top:0;
+   padding-top:0;
+   flex-wrap:wrap;
+ }
+ .concert-details-table tr.entry-expanded > td.signature-cell .signature-trigger img {
+   height:auto;
+   max-height:84px;
+ }
 }
 </style>
 <script>
+function setEntryExpanded(row, expanded) {
+ row.classList.toggle('entry-expanded', expanded);
+ const toggle = row.querySelector('.entry-mobile-toggle');
+ if (toggle) {
+   toggle.setAttribute('aria-expanded', String(expanded));
+   toggle.querySelector('.entry-chevron').textContent = expanded ? '⌃' : '⌄';
+ }
+}
+document.querySelectorAll('.concert-table tr[data-entry-row]').forEach(row => {
+ const value = cell => {
+   const select = cell?.querySelector('select');
+   return select?.selectedOptions[0]?.textContent.trim() || cell?.querySelector('input')?.value || cell?.textContent.trim() || '';
+ };
+ const toggle = document.createElement('button');
+ toggle.type = 'button';
+ toggle.className = 'entry-mobile-toggle';
+ toggle.setAttribute('aria-expanded', 'false');
+ const copy = document.createElement('span');
+ const title = document.createElement('strong');
+ const subtitle = document.createElement('small');
+ title.textContent = value(row.cells[2]) || value(row.cells[0]);
+ subtitle.textContent = value(row.cells[0]) + ' · ' + value(row.cells[1]);
+ copy.append(title, subtitle);
+ const arrow = document.createElement('span');
+ arrow.className = 'entry-chevron';
+ arrow.setAttribute('aria-hidden', 'true');
+ arrow.textContent = '⌄';
+ toggle.append(copy, arrow);
+ toggle.addEventListener('click', () => setEntryExpanded(row, !row.classList.contains('entry-expanded')));
+ row.cells[0].prepend(toggle);
+});
 const entryForms = [...document.querySelectorAll('form[id^="concert-edit-"],form[id^="song-edit-"]')];
 const entryInitial = new Map(entryForms.map(form => [form, new URLSearchParams(new FormData(form)).toString()]));
 let concertSubmitting = false;
@@ -200,8 +320,96 @@ document.querySelectorAll('.concert-add-form').forEach(form=>form.addEventListen
 }));
 const concertClues = {{ clues_by_position|tojson }};
 const concertAnimations = new WeakMap();
+const entryDialog = document.getElementById('student-entry-dialog');
+const mobileEntry = () => matchMedia('(max-width: 760px)').matches;
+let activeEntryForm = null;
+let activeEntryRow = null;
+let entryMarker = null;
+const pendingTileKey = 'pending-student-tile:' + {{ sheet.sheet_id|tojson }};
+const songEntryForm = document.getElementById('add-song-form');
+if (songEntryForm) {
+ const options = [...songEntryForm.elements.concert.options].filter(option => option.value);
+ if (options.length === 1) {
+   songEntryForm.elements.concert.value = options[0].value;
+   songEntryForm.classList.add('single-concert');
+ } else if (options.length) {
+   songEntryForm.elements.concert.value = options[options.length - 1].value;
+ }
+ const more = songEntryForm.querySelector('.song-more-fields');
+ more.addEventListener('click', () => {
+   const expanded = songEntryForm.classList.toggle('more-fields');
+   more.setAttribute('aria-expanded', String(expanded));
+   more.textContent = expanded ? 'Fewer details' : 'More details';
+ });
+}
+function showStudentEntryPanel(form, title) {
+ if (entryDialog.open) return;
+ activeEntryForm = form;
+ entryMarker = document.createComment('entry form location');
+ form.before(entryMarker);
+ document.getElementById('student-entry-content').append(form);
+ form.hidden = false;
+ form.dataset.open = 'true';
+ document.getElementById('student-entry-heading').textContent = title;
+ entryDialog.showModal();
+}
+function showStudentSongEditor(row) {
+ if (entryDialog.open) return;
+ activeEntryRow = row;
+ entryMarker = document.createComment('song row location');
+ row.before(entryMarker);
+ setEntryExpanded(row, true);
+ const table = document.createElement('table');
+ table.className = 'concert-table song-entries-table';
+ const body = table.createTBody();
+ body.append(row);
+ const cancel = document.createElement('button');
+ cancel.type = 'button';
+ cancel.className = 'concert-cancel';
+ cancel.textContent = 'Close';
+ cancel.addEventListener('click', () => entryDialog.close());
+ document.getElementById('student-entry-content').append(table, cancel);
+ document.getElementById('student-entry-heading').textContent = 'Edit song · ' + row.id.replace('song-row-', '');
+ entryDialog.showModal();
+}
+entryDialog.addEventListener('close', () => {
+ if (activeEntryRow) {
+   entryMarker.after(activeEntryRow);
+   entryMarker.remove();
+   document.getElementById('student-entry-content').replaceChildren();
+   activeEntryRow = null;
+   return;
+ }
+ if (!activeEntryForm) return;
+ entryMarker.after(activeEntryForm);
+ entryMarker.remove();
+ activeEntryForm.hidden = true;
+ activeEntryForm.dataset.open = 'false';
+ activeEntryForm = null;
+});
+entryDialog.addEventListener('click', event => {
+ if (event.target !== entryDialog) return;
+ const rect = entryDialog.getBoundingClientRect();
+ if (event.clientY < rect.top || event.clientY > rect.bottom || event.clientX < rect.left || event.clientX > rect.right) entryDialog.close();
+});
+let pendingTile = null;
+const concertEntryForm = document.getElementById('add-concert-form');
+if (concertEntryForm) concertEntryForm.addEventListener('submit', event => {
+ if (!event.defaultPrevented && pendingTile) {
+   try { sessionStorage.setItem(pendingTileKey, pendingTile); } catch (_) {}
+ }
+});
 const reduceConcertMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function animateConcertPanel(panel, show) {
+ if (mobileEntry() && show) {
+   showStudentEntryPanel(panel, panel.id === 'add-song-form' ? document.getElementById('song-entry-title').textContent : 'Add concert');
+   return;
+ }
+ if (!show && activeEntryForm === panel && entryDialog.open) {
+   pendingTile = null;
+   entryDialog.close();
+   return;
+ }
  const previous = concertAnimations.get(panel);
  if(previous) previous.cancel();
  panel.dataset.open = String(show);
@@ -225,6 +433,7 @@ function animateConcertPanel(panel, show) {
 }
 function toggleConcertForm() {
  const form=document.getElementById('add-concert-form');
+ pendingTile = null;
  const show=form.dataset.open ? form.dataset.open!=='true' : form.hidden;
  animateConcertPanel(form,show);
  if(show)form.querySelector('input[type=date]').focus({preventScroll:true});
@@ -271,6 +480,8 @@ function openSongEntry(position) {
  if(selected)selected.classList.add('selected-for-entry');
  const saved = document.getElementById('song-row-' + position);
  if (saved) {
+   if (mobileEntry()) { showStudentSongEditor(saved); return; }
+   setEntryExpanded(saved,true);
    scrollConcertTarget(saved);
    saved.classList.remove('entry-highlight');void saved.offsetWidth;saved.classList.add('entry-highlight');
    const input = saved.querySelector('input,select');
@@ -282,7 +493,11 @@ function openSongEntry(position) {
  if (!form) {
    guidance.textContent = 'Add your concert first, then select a tile to record a song.';
    const concertForm = document.getElementById('add-concert-form');
-   if (concertForm) {animateConcertPanel(concertForm,true);scrollConcertTarget(concertForm);concertForm.querySelector('input[type=date]').focus({preventScroll:true});}
+   if (concertForm) {
+     pendingTile = position;
+     animateConcertPanel(concertForm,true);
+     if (!mobileEntry()) {scrollConcertTarget(concertForm);concertForm.querySelector('input[type=date]').focus({preventScroll:true});}
+   }
    return;
  }
  const option = [...form.elements.cell.options].find(item=>item.value===position);
@@ -291,8 +506,12 @@ function openSongEntry(position) {
  document.getElementById('song-entry-title').textContent='Record a song · '+position;
  document.getElementById('song-entry-clue').textContent=concertClues[position] || '';
  animateConcertPanel(form,true);
- scrollConcertTarget(form);
- form.elements.concert.focus({preventScroll:true});
+ if (!mobileEntry()) {
+   scrollConcertTarget(form);
+   (form.elements.concert.value ? form.elements.song : form.elements.concert).focus({preventScroll:true});
+ } else {
+   (form.elements.concert.value ? form.elements.song : form.elements.concert).focus({preventScroll:true});
+ }
 }
 function showBingo(marks) {
  const lines = [...'ABCDE'].map(r => [1,2,3,4,5].map(c=>r+c));
@@ -302,4 +521,13 @@ function showBingo(marks) {
  document.getElementById('bingo-result').textContent=count ? 'Bingo! '+count+' completed line'+(count===1?'':'s') : '';
 }
 showBingo({{ marked|tojson }});
+if (mobileEntry() && songEntryForm) {
+ try {
+   const position = sessionStorage.getItem(pendingTileKey);
+   sessionStorage.removeItem(pendingTileKey);
+   if (position && [...songEntryForm.elements.cell.options].some(option => option.value === position)) {
+     requestAnimationFrame(() => openSongEntry(position));
+   }
+ } catch (_) {}
+}
 </script>

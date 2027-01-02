@@ -48,7 +48,8 @@
 {% include "_admin_board_reader_styles.html" %}
 @media screen and (max-width: 760px) {
     header { display: none; }
-    html, body { height: auto; min-height: 100%; overflow-y: auto; }
+    html { height: auto; min-height: 100%; }
+    body { height: auto; min-height: 100%; overflow: visible; }
     .view-only { min-width: 0; touch-action: pan-y pinch-zoom; }
     main > p.no-print { margin: 0 0 10px; }
     .sheet-heading { display: grid; gap: 8px; margin: 8px 0; }
@@ -104,7 +105,7 @@
     .schedule-popover .field { margin-bottom: 10px; }
     .evaluation-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tile-card textarea { font-size: 16px; }
-    .selection-tools { position: sticky; top: 0; z-index: 4; gap: 6px; }
+    .selection-tools { position: sticky; top: 0; z-index: 4; gap: 6px; align-self: stretch; }
     .selection-tools .btn { min-height: 36px; }
 }
 @media(max-width:600px) {
